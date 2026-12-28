@@ -1,0 +1,68 @@
+{
+  "events": [
+    {
+      "agent": "DELTA",
+      "assessments": [
+        "check-files"
+      ],
+      "findings": [
+        "finding-changed-files"
+      ],
+      "label": "Lists changed files",
+      "second": 0
+    },
+    {
+      "agent": "SENTINEL",
+      "assessments": [
+        "check-interface"
+      ],
+      "findings": [
+        "finding-new-operator-role",
+        "finding-new-preview"
+      ],
+      "label": "Compares interfaces and roles",
+      "second": 6
+    },
+    {
+      "agent": "NEXUS",
+      "assessments": [
+        "check-dependencies"
+      ],
+      "findings": [
+        "finding-new-dependency"
+      ],
+      "label": "Compares dependencies",
+      "second": 12
+    },
+    {
+      "agent": "CORTEX",
+      "assessments": [
+        "check-notes"
+      ],
+      "findings": [],
+      "label": "Not assessed: no head release notes",
+      "second": 18
+    },
+    {
+      "agent": "ORIGIN",
+      "assessments": [
+        "check-provenance"
+      ],
+      "findings": [
+        "finding-self-declared-provenance"
+      ],
+      "label": "Records provenance",
+      "second": 24
+    },
+    {
+      "agent": "MIRROR",
+      "assessments": [
+        "check-deployment"
+      ],
+      "findings": [],
+      "label": "Not assessed: no head deployment label",
+      "second": 30
+    }
+  ],
+  "missionId": "example-v1-incomplete"
+}

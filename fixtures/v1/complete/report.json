@@ -1,0 +1,262 @@
+{
+  "agents": [
+    {
+      "callsign": "SENTINEL",
+      "scope": "Declared contract interfaces and roles",
+      "status": "completed",
+      "version": "1.0.0"
+    },
+    {
+      "callsign": "CORTEX",
+      "scope": "Release notes compared with interface and dependency changes",
+      "status": "completed",
+      "version": "1.0.0"
+    },
+    {
+      "callsign": "ORIGIN",
+      "scope": "Declared provenance and its limits",
+      "status": "completed",
+      "version": "1.0.0"
+    },
+    {
+      "callsign": "MIRROR",
+      "scope": "Supplied artifact and deployment labels",
+      "status": "completed",
+      "version": "1.0.0"
+    },
+    {
+      "callsign": "NEXUS",
+      "scope": "Declared dependencies",
+      "status": "completed",
+      "version": "1.0.0"
+    },
+    {
+      "callsign": "DELTA",
+      "scope": "Changed files between the two releases",
+      "status": "completed",
+      "version": "1.0.0"
+    }
+  ],
+  "assessments": [
+    {
+      "agent": "SENTINEL",
+      "check": "Compare declared interfaces and roles",
+      "id": "check-interface",
+      "reason": "Both releases supply interface.json and roles.json.",
+      "status": "assessed"
+    },
+    {
+      "agent": "CORTEX",
+      "check": "Compare release notes with declared changes",
+      "id": "check-notes",
+      "reason": "Both releases supply notes.md.",
+      "status": "assessed"
+    },
+    {
+      "agent": "ORIGIN",
+      "check": "Record declared provenance",
+      "id": "check-provenance",
+      "reason": "Both releases declare their provenance.",
+      "status": "assessed"
+    },
+    {
+      "agent": "MIRROR",
+      "check": "Compare head artifact and deployment labels",
+      "id": "check-deployment",
+      "reason": "The head release supplies both labels. Only labels were compared, not deployed code.",
+      "status": "assessed"
+    },
+    {
+      "agent": "NEXUS",
+      "check": "Compare declared dependencies",
+      "id": "check-dependencies",
+      "reason": "Both releases supply dependencies.json.",
+      "status": "assessed"
+    },
+    {
+      "agent": "DELTA",
+      "check": "List changed files",
+      "id": "check-files",
+      "reason": "Both releases supply files.",
+      "status": "assessed"
+    }
+  ],
+  "coverage": "complete",
+  "evidence": [
+    {
+      "excerpt": "setFee(uint256)",
+      "id": "ev-head-setfee",
+      "path": "interface.json",
+      "pointer": "/3",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "operator",
+      "id": "ev-head-setfee-role",
+      "path": "roles.json",
+      "pointer": "/setFee(uint256)",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "Fictional release 1.5.0\nAdds preview().",
+      "id": "ev-head-notes",
+      "path": "notes.md",
+      "pointer": "",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "1.0.0",
+      "id": "ev-base-lib",
+      "path": "dependencies.json",
+      "pointer": "/example-lib",
+      "release": "1.4.0"
+    },
+    {
+      "excerpt": "1.1.0",
+      "id": "ev-head-lib",
+      "path": "dependencies.json",
+      "pointer": "/example-lib",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "0.3.0",
+      "id": "ev-head-queue",
+      "path": "dependencies.json",
+      "pointer": "/example-queue",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "self-declared",
+      "id": "ev-head-provenance",
+      "path": "snapshot",
+      "pointer": "/provenance",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "harbor-vault-1.5.0",
+      "id": "ev-head-artifact",
+      "path": "snapshot",
+      "pointer": "/artifact",
+      "release": "1.5.0"
+    },
+    {
+      "excerpt": "harbor-vault-1.4.0",
+      "id": "ev-head-deployment",
+      "path": "snapshot",
+      "pointer": "/deployment",
+      "release": "1.5.0"
+    }
+  ],
+  "findings": [
+    {
+      "agent": "SENTINEL",
+      "confidence": "high",
+      "detail": "Release 1.5.0 declares setFee(uint256) and assigns it to \"operator\". Release 1.4.0 declares neither.",
+      "evidence": [
+        "ev-head-setfee",
+        "ev-head-setfee-role"
+      ],
+      "id": "finding-new-operator-role",
+      "impact": "medium",
+      "recommendation": "Confirm who holds the operator role and whether fee changes have limits.",
+      "title": "New setFee(uint256) function is assigned to a new operator role"
+    },
+    {
+      "agent": "CORTEX",
+      "confidence": "high",
+      "detail": "The notes mention preview() but not the new setFee(uint256) function.",
+      "evidence": [
+        "ev-head-setfee",
+        "ev-head-setfee-role",
+        "ev-head-notes"
+      ],
+      "id": "finding-notes-omit-setfee",
+      "impact": "medium",
+      "recommendation": "Add setFee(uint256) and its role to the release notes.",
+      "title": "Release notes do not mention setFee(uint256)"
+    },
+    {
+      "agent": "CORTEX",
+      "confidence": "high",
+      "detail": "example-lib changed version and example-queue is new. The notes mention neither.",
+      "evidence": [
+        "ev-base-lib",
+        "ev-head-lib",
+        "ev-head-queue",
+        "ev-head-notes"
+      ],
+      "id": "finding-notes-omit-dependencies",
+      "impact": "low",
+      "recommendation": "List dependency changes in the release notes.",
+      "title": "Release notes do not mention the dependency changes"
+    },
+    {
+      "agent": "ORIGIN",
+      "confidence": "high",
+      "detail": "The head release describes its own origin. No independent attestation was supplied.",
+      "evidence": [
+        "ev-head-provenance"
+      ],
+      "id": "finding-self-declared-provenance",
+      "impact": "info",
+      "recommendation": "Supply a build attestation if origin matters to the reader.",
+      "title": "Provenance is self-declared"
+    },
+    {
+      "agent": "MIRROR",
+      "confidence": "medium",
+      "detail": "The artifact is labelled harbor-vault-1.5.0 and the deployment harbor-vault-1.4.0. Labels alone cannot show what is deployed.",
+      "evidence": [
+        "ev-head-artifact",
+        "ev-head-deployment"
+      ],
+      "id": "finding-deployment-label-differs",
+      "impact": "medium",
+      "recommendation": "Check which build is deployed.",
+      "title": "Head deployment label does not match the head artifact"
+    },
+    {
+      "agent": "NEXUS",
+      "confidence": "high",
+      "detail": "The comparison covers declared versions only. The packages themselves were not examined.",
+      "evidence": [
+        "ev-base-lib",
+        "ev-head-lib",
+        "ev-head-queue"
+      ],
+      "id": "finding-new-dependency",
+      "impact": "low",
+      "recommendation": "Review the new dependency and the example-lib changes before release.",
+      "title": "example-queue 0.3.0 was added and example-lib moved to 1.1.0"
+    },
+    {
+      "agent": "DELTA",
+      "confidence": "high",
+      "detail": "interface.json, roles.json, dependencies.json and notes.md differ between the releases.",
+      "evidence": [
+        "ev-head-setfee",
+        "ev-head-setfee-role",
+        "ev-head-lib",
+        "ev-head-notes"
+      ],
+      "id": "finding-changed-files",
+      "impact": "info",
+      "recommendation": "Use the list to plan the release review.",
+      "title": "All four supplied files changed"
+    }
+  ],
+  "missionId": "example-v1-complete",
+  "releases": {
+    "base": {
+      "digest": "2428ea65536a9cceaa66c96dfe2ef3010c4eac59cdf219de5d0170d2f10098e0",
+      "release": "1.4.0"
+    },
+    "head": {
+      "digest": "fba7b7b745d6ed1623e6d63acae3a490c76d742f777076c6bcc4b4d0e23b1d00",
+      "release": "1.5.0"
+    }
+  },
+  "service": "FULL SPECTRUM",
+  "simulation": true,
+  "version": 1
+}

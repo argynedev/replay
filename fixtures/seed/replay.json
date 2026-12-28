@@ -1,0 +1,13 @@
+{
+  "events": [
+    {
+      "agent": "CORTEX",
+      "findings": [
+        "f1",
+        "f2"
+      ],
+      "second": 5
+    }
+  ],
+  "missionId": "demo-001"
+}

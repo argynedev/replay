@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARGYNE replay sample viewer (simulated)</title>
+<style>
+html{background:#050912;color:#eaf3f9;color-scheme:dark}
+body{margin:0 auto;max-width:60rem;padding:8px;font:15px/1.5 system-ui,sans-serif}
+h1{font-size:1.1rem}
+label{display:block;margin:8px 0}
+select,input{font:inherit;max-width:100%}
+</style>
+</head>
+<body>
+<h1>ARGYNE replay sample viewer · simulated data, fictional project</h1>
+<label>Sample <select id="sample"></select></label>
+<details>
+<summary>Open your own files (read locally, sent nowhere)</summary>
+<label>report.json <input type="file" id="report" accept=".json,application/json"></label>
+<label>replay.json <input type="file" id="replay" accept=".json,application/json"></label>
+<p id="file-status" role="status"></p>
+</details>
+<p id="selected" role="status"></p>
+<main id="host"></main>
+<script type="application/json" id="data">{"Complete example":{"report":{"agents":[{"callsign":"SENTINEL","scope":"Declared contract interfaces and roles","status":"completed","version":"1.0.0"},{"callsign":"CORTEX","scope":"Release notes compared with interface and dependency changes","status":"completed","version":"1.0.0"},{"callsign":"ORIGIN","scope":"Declared provenance and its limits","status":"completed","version":"1.0.0"},{"callsign":"MIRROR","scope":"Supplied artifact and deployment labels","status":"completed","version":"1.0.0"},{"callsign":"NEXUS","scope":"Declared dependencies","status":"completed","version":"1.0.0"},{"callsign":"DELTA","scope":"Changed files between the two releases","status":"completed","version":"1.0.0"}],"assessments":[{"agent":"SENTINEL","check":"Compare declared interfaces and roles","id":"check-interface","reason":"Both releases supply interface.json and roles.json.","status":"assessed"},{"agent":"CORTEX","check":"Compare release notes with declared changes","id":"check-notes","reason":"Both releases supply notes.md.","status":"assessed"},{"agent":"ORIGIN","check":"Record declared provenance","id":"check-provenance","reason":"Both releases declare their provenance.","status":"assessed"},{"agent":"MIRROR","check":"Compare head artifact and deployment labels","id":"check-deployment","reason":"The head release supplies both labels. Only labels were compared, not deployed code.","status":"assessed"},{"agent":"NEXUS","check":"Compare declared dependencies","id":"check-dependencies","reason":"Both releases supply dependencies.json.","status":"assessed"},{"agent":"DELTA","check":"List changed files","id":"check-files","reason":"Both releases supply files.","status":"assessed"}],"coverage":"complete","evidence":[{"excerpt":"setFee(uint256)","id":"ev-head-setfee","path":"interface.json","pointer":"/3","release":"1.5.0"},{"excerpt":"operator","id":"ev-head-setfee-role","path":"roles.json","pointer":"/setFee(uint256)","release":"1.5.0"},{"excerpt":"Fictional release 1.5.0\nAdds preview().","id":"ev-head-notes","path":"notes.md","pointer":"","release":"1.5.0"},{"excerpt":"1.0.0","id":"ev-base-lib","path":"dependencies.json","pointer":"/example-lib","release":"1.4.0"},{"excerpt":"1.1.0","id":"ev-head-lib","path":"dependencies.json","pointer":"/example-lib","release":"1.5.0"},{"excerpt":"0.3.0","id":"ev-head-queue","path":"dependencies.json","pointer":"/example-queue","release":"1.5.0"},{"excerpt":"self-declared","id":"ev-head-provenance","path":"snapshot","pointer":"/provenance","release":"1.5.0"},{"excerpt":"harbor-vault-1.5.0","id":"ev-head-artifact","path":"snapshot","pointer":"/artifact","release":"1.5.0"},{"excerpt":"harbor-vault-1.4.0","id":"ev-head-deployment","path":"snapshot","pointer":"/deployment","release":"1.5.0"}],"findings":[{"agent":"SENTINEL","confidence":"high","detail":"Release 1.5.0 declares setFee(uint256) and assigns it to \"operator\". Release 1.4.0 declares neither.","evidence":["ev-head-setfee","ev-head-setfee-role"],"id":"finding-new-operator-role","impact":"medium","recommendation":"Confirm who holds the operator role and whether fee changes have limits.","title":"New setFee(uint256) function is assigned to a new operator role"},{"agent":"CORTEX","confidence":"high","detail":"The notes mention preview() but not the new setFee(uint256) function.","evidence":["ev-head-setfee","ev-head-setfee-role","ev-head-notes"],"id":"finding-notes-omit-setfee","impact":"medium","recommendation":"Add setFee(uint256) and its role to the release notes.","title":"Release notes do not mention setFee(uint256)"},{"agent":"CORTEX","confidence":"high","detail":"example-lib changed version and example-queue is new. The notes mention neither.","evidence":["ev-base-lib","ev-head-lib","ev-head-queue","ev-head-notes"],"id":"finding-notes-omit-dependencies","impact":"low","recommendation":"List dependency changes in the release notes.","title":"Release notes do not mention the dependency changes"},{"agent":"ORIGIN","confidence":"high","detail":"The head release describes its own origin. No independent attestation was supplied.","evidence":["ev-head-provenance"],"id":"finding-self-declared-provenance","impact":"info","recommendation":"Supply a build attestation if origin matters to the reader.","title":"Provenance is self-declared"},{"agent":"MIRROR","confidence":"medium","detail":"The artifact is labelled harbor-vault-1.5.0 and the deployment harbor-vault-1.4.0. Labels alone cannot show what is deployed.","evidence":["ev-head-artifact","ev-head-deployment"],"id":"finding-deployment-label-differs","impact":"medium","recommendation":"Check which build is deployed.","title":"Head deployment label does not match the head artifact"},{"agent":"NEXUS","confidence":"high","detail":"The comparison covers declared versions only. The packages themselves were not examined.","evidence":["ev-base-lib","ev-head-lib","ev-head-queue"],"id":"finding-new-dependency","impact":"low","recommendation":"Review the new dependency and the example-lib changes before release.","title":"example-queue 0.3.0 was added and example-lib moved to 1.1.0"},{"agent":"DELTA","confidence":"high","detail":"interface.json, roles.json, dependencies.json and notes.md differ between the releases.","evidence":["ev-head-setfee","ev-head-setfee-role","ev-head-lib","ev-head-notes"],"id":"finding-changed-files","impact":"info","recommendation":"Use the list to plan the release review.","title":"All four supplied files changed"}],"missionId":"example-v1-complete","releases":{"base":{"digest":"2428ea65536a9cceaa66c96dfe2ef3010c4eac59cdf219de5d0170d2f10098e0","release":"1.4.0"},"head":{"digest":"fba7b7b745d6ed1623e6d63acae3a490c76d742f777076c6bcc4b4d0e23b1d00","release":"1.5.0"}},"service":"FULL SPECTRUM","simulation":true,"version":1},"replay":{"events":[{"agent":"DELTA","assessments":["check-files"],"findings":["finding-changed-files"],"label":"Lists changed files","second":0},{"agent":"SENTINEL","assessments":["check-interface"],"findings":["finding-new-operator-role"],"label":"Compares interfaces and roles","second":6},{"agent":"NEXUS","assessments":["check-dependencies"],"findings":["finding-new-dependency"],"label":"Compares dependencies","second":12},{"agent":"CORTEX","assessments":["check-notes"],"findings":["finding-notes-omit-setfee","finding-notes-omit-dependencies"],"label":"Reads the release notes","second":18},{"agent":"ORIGIN","assessments":["check-provenance"],"findings":["finding-self-declared-provenance"],"label":"Records provenance","second":24},{"agent":"MIRROR","assessments":["check-deployment"],"findings":["finding-deployment-label-differs"],"label":"Compares labels","second":30}],"missionId":"example-v1-complete"}},"Incomplete example":{"report":{"agents":[{"callsign":"SENTINEL","scope":"Declared contract interfaces and roles","status":"completed","version":"1.0.0"},{"callsign":"CORTEX","scope":"Release notes compared with interface and dependency changes","status":"incomplete","version":"1.0.0"},{"callsign":"ORIGIN","scope":"Declared provenance and its limits","status":"completed","version":"1.0.0"},{"callsign":"MIRROR","scope":"Supplied artifact and deployment labels","status":"incomplete","version":"1.0.0"},{"callsign":"NEXUS","scope":"Declared dependencies","status":"completed","version":"1.0.0"},{"callsign":"DELTA","scope":"Changed files between the two releases","status":"completed","version":"1.0.0"}],"assessments":[{"agent":"SENTINEL","check":"Compare declared interfaces and roles","id":"check-interface","reason":"Both releases supply interface.json and roles.json.","status":"assessed"},{"agent":"CORTEX","check":"Compare release notes with declared changes","id":"check-notes","reason":"The head release does not supply notes.md.","status":"not_assessed"},{"agent":"ORIGIN","check":"Record declared provenance","id":"check-provenance","reason":"Both releases declare their provenance.","status":"assessed"},{"agent":"MIRROR","check":"Compare head artifact and deployment labels","id":"check-deployment","reason":"The head release does not supply a deployment label.","status":"not_assessed"},{"agent":"NEXUS","check":"Compare declared dependencies","id":"check-dependencies","reason":"Both releases supply dependencies.json.","status":"assessed"},{"agent":"DELTA","check":"List changed files","id":"check-files","reason":"Both releases supply files.","status":"assessed"}],"coverage":"partial","evidence":[{"excerpt":"setFee(uint256)","id":"ev-head-setfee","path":"interface.json","pointer":"/3","release":"1.5.0"},{"excerpt":"preview()","id":"ev-head-preview","path":"interface.json","pointer":"/2","release":"1.5.0"},{"excerpt":"operator","id":"ev-head-setfee-role","path":"roles.json","pointer":"/setFee(uint256)","release":"1.5.0"},{"excerpt":"{\"setFee(uint256)\":\"operator\",\"withdraw(uint256)\":\"owner\"}","id":"ev-head-roles","path":"roles.json","pointer":"","release":"1.5.0"},{"excerpt":"1.0.0","id":"ev-base-lib","path":"dependencies.json","pointer":"/example-lib","release":"1.4.0"},{"excerpt":"1.1.0","id":"ev-head-lib","path":"dependencies.json","pointer":"/example-lib","release":"1.5.0"},{"excerpt":"0.3.0","id":"ev-head-queue","path":"dependencies.json","pointer":"/example-queue","release":"1.5.0"},{"excerpt":"self-declared","id":"ev-head-provenance","path":"snapshot","pointer":"/provenance","release":"1.5.0"},{"excerpt":"Fictional release 1.4.0\nInitial example release.","id":"ev-base-notes","path":"notes.md","pointer":"","release":"1.4.0"}],"findings":[{"agent":"SENTINEL","confidence":"high","detail":"Release 1.5.0 declares setFee(uint256) and assigns it to \"operator\". Release 1.4.0 declares neither.","evidence":["ev-head-setfee","ev-head-setfee-role"],"id":"finding-new-operator-role","impact":"medium","recommendation":"Confirm who holds the operator role and whether fee changes have limits.","title":"New setFee(uint256) function is assigned to a new operator role"},{"agent":"SENTINEL","confidence":"high","detail":"Release 1.5.0 declares preview(), and roles.json does not list it.","evidence":["ev-head-preview","ev-head-roles"],"id":"finding-new-preview","impact":"info","recommendation":"Confirm that preview() is meant to be open to every caller.","title":"New preview() function has no declared role"},{"agent":"ORIGIN","confidence":"high","detail":"The head release describes its own origin. No independent attestation was supplied.","evidence":["ev-head-provenance"],"id":"finding-self-declared-provenance","impact":"info","recommendation":"Supply a build attestation if origin matters to the reader.","title":"Provenance is self-declared"},{"agent":"NEXUS","confidence":"high","detail":"The comparison covers declared versions only. The packages themselves were not examined.","evidence":["ev-base-lib","ev-head-lib","ev-head-queue"],"id":"finding-new-dependency","impact":"low","recommendation":"Review the new dependency and the example-lib changes before release.","title":"example-queue 0.3.0 was added and example-lib moved to 1.1.0"},{"agent":"DELTA","confidence":"high","detail":"interface.json, roles.json and dependencies.json differ. notes.md is present only in release 1.4.0.","evidence":["ev-head-setfee","ev-head-setfee-role","ev-head-lib","ev-base-notes"],"id":"finding-changed-files","impact":"info","recommendation":"Supply the head release notes and run the comparison again.","title":"Three supplied files changed and notes.md is missing from the head release"}],"missionId":"example-v1-incomplete","releases":{"base":{"digest":"2428ea65536a9cceaa66c96dfe2ef3010c4eac59cdf219de5d0170d2f10098e0","release":"1.4.0"},"head":{"digest":"e4af3c3a0b8ef96092aaadc758fbe507dd900214dea3019e87a2b1ff731500f0","release":"1.5.0"}},"service":"FULL SPECTRUM","simulation":true,"version":1},"replay":{"events":[{"agent":"DELTA","assessments":["check-files"],"findings":["finding-changed-files"],"label":"Lists changed files","second":0},{"agent":"SENTINEL","assessments":["check-interface"],"findings":["finding-new-operator-role","finding-new-preview"],"label":"Compares interfaces and roles","second":6},{"agent":"NEXUS","assessments":["check-dependencies"],"findings":["finding-new-dependency"],"label":"Compares dependencies","second":12},{"agent":"CORTEX","assessments":["check-notes"],"findings":[],"label":"Not assessed: no head release notes","second":18},{"agent":"ORIGIN","assessments":["check-provenance"],"findings":["finding-self-declared-provenance"],"label":"Records provenance","second":24},{"agent":"MIRROR","assessments":["check-deployment"],"findings":[],"label":"Not assessed: no head deployment label","second":30}],"missionId":"example-v1-incomplete"}},"Seed example (minimal report)":{"report":{"coverage":"partial","evidence":[{"id":"e1","path":"interface.json","release":"head"},{"id":"e2","path":"dependencies.json","release":"head"},{"id":"e3","path":"notes.md","release":"head"}],"findings":[{"agent":"CORTEX","evidence":["e1","e3"],"id":"f1","title":"Interface change absent from notes"},{"agent":"CORTEX","evidence":["e2","e3"],"id":"f2","title":"Dependency change absent from notes"}],"missionId":"demo-001","service":"FULL SPECTRUM","simulation":true,"version":1},"replay":{"events":[{"agent":"CORTEX","findings":["f1","f2"],"second":5}],"missionId":"demo-001"}},"Damaged records (shows the problem state)":{"report":{"agents":[{"callsign":"SENTINEL","scope":"Declared contract interfaces and roles","status":"completed","version":"1.0.0"},{"callsign":"CORTEX","scope":"Release notes compared with interface and dependency changes","status":"incomplete","version":"1.0.0"},{"callsign":"ORIGIN","scope":"Declared provenance and its limits","status":"completed","version":"1.0.0"},{"callsign":"MIRROR","scope":"Supplied artifact and deployment labels","status":"incomplete","version":"1.0.0"},{"callsign":"NEXUS","scope":"Declared dependencies","status":"completed","version":"1.0.0"},{"callsign":"DELTA","scope":"Changed files between the two releases","status":"completed","version":"1.0.0"}],"assessments":[{"agent":"SENTINEL","check":"Compare declared interfaces and roles","id":"check-interface","reason":"Both releases supply interface.json and roles.json.","status":"assessed"},{"agent":"CORTEX","check":"Compare release notes with declared changes","id":"check-notes","reason":"The head release does not supply notes.md.","status":"not_assessed"},{"agent":"ORIGIN","check":"Record declared provenance","id":"check-provenance","reason":"Both releases declare their provenance.","status":"assessed"},{"agent":"MIRROR","check":"Compare head artifact and deployment labels","id":"check-deployment","reason":"The head release does not supply a deployment label.","status":"not_assessed"},{"agent":"NEXUS","check":"Compare declared dependencies","id":"check-dependencies","reason":"Both releases supply dependencies.json.","status":"assessed"},{"agent":"DELTA","check":"List changed files","id":"check-files","reason":"Both releases supply files.","status":"assessed"}],"coverage":"partial","evidence":[{"excerpt":"setFee(uint256)","id":"ev-head-setfee","path":"interface.json","pointer":"/3","release":"1.5.0"},{"excerpt":"preview()","id":"ev-head-preview","path":"interface.json","pointer":"/2","release":"1.5.0"},{"excerpt":"operator","id":"ev-head-setfee-role","path":"roles.json","pointer":"/setFee(uint256)","release":"1.5.0"},{"excerpt":"{\"setFee(uint256)\":\"operator\",\"withdraw(uint256)\":\"owner\"}","id":"ev-head-roles","path":"roles.json","pointer":"","release":"1.5.0"},{"excerpt":"1.0.0","id":"ev-base-lib","path":"dependencies.json","pointer":"/example-lib","release":"1.4.0"},{"excerpt":"1.1.0","id":"ev-head-lib","path":"dependencies.json","pointer":"/example-lib","release":"1.5.0"},{"excerpt":"0.3.0","id":"ev-head-queue","path":"dependencies.json","pointer":"/example-queue","release":"1.5.0"},{"excerpt":"self-declared","id":"ev-head-provenance","path":"snapshot","pointer":"/provenance","release":"1.5.0"},{"excerpt":"Fictional release 1.4.0\nInitial example release.","id":"ev-base-notes","path":"notes.md","pointer":"","release":"1.4.0"}],"findings":[{"agent":"SENTINEL","confidence":"high","detail":"Release 1.5.0 declares setFee(uint256) and assigns it to \"operator\". Release 1.4.0 declares neither.","evidence":["ev-head-setfee","ev-head-setfee-role"],"id":"finding-new-operator-role","impact":"medium","recommendation":"Confirm who holds the operator role and whether fee changes have limits.","title":"\u003cimg src=x onerror=\"alert(1)\"> markup stays text"},{"agent":"SENTINEL","confidence":"high","evidence":["ev-head-preview","ev-head-roles"],"id":"finding-new-preview","impact":"info","recommendation":"Confirm that preview() is meant to be open to every caller.","title":"New preview() function has no declared role"},{"agent":"ORIGIN","confidence":"high","detail":"The head release describes its own origin. No independent attestation was supplied.","evidence":["ev-head-provenance","ev-not-there"],"id":"finding-self-declared-provenance","impact":"info","recommendation":"Supply a build attestation if origin matters to the reader.","title":"Provenance is self-declared"},{"agent":"NEXUS","confidence":"high","detail":"The comparison covers declared versions only. The packages themselves were not examined.","evidence":["ev-base-lib","ev-head-lib","ev-head-queue"],"id":"finding-new-dependency","impact":"low","recommendation":"Review the new dependency and the example-lib changes before release.","title":"example-queue 0.3.0 was added and example-lib moved to 1.1.0"},{"agent":"DELTA","confidence":"high","detail":"interface.json, roles.json and dependencies.json differ. notes.md is present only in release 1.4.0.","evidence":["ev-head-setfee","ev-head-setfee-role","ev-head-lib","ev-base-notes"],"id":"finding-changed-files","impact":"info","recommendation":"Supply the head release notes and run the comparison again.","title":"Three supplied files changed and notes.md is missing from the head release"}],"missionId":"example-v1-incomplete","releases":{"base":{"digest":"2428ea65536a9cceaa66c96dfe2ef3010c4eac59cdf219de5d0170d2f10098e0","release":"1.4.0"},"head":{"digest":"e4af3c3a0b8ef96092aaadc758fbe507dd900214dea3019e87a2b1ff731500f0","release":"1.5.0"}},"service":"FULL SPECTRUM","simulation":true,"version":1},"replay":{"events":[{"agent":"DELTA","assessments":["check-files"],"findings":["finding-changed-files"],"label":"Lists changed files","second":0},{"agent":"ORIGIN","assessments":["check-provenance"],"findings":["finding-self-declared-provenance"],"label":"Records provenance","second":24},{"agent":"SENTINEL","assessments":["check-interface"],"findings":["finding-new-operator-role","finding-new-preview"],"label":"Compares interfaces and roles","second":6},{"agent":"NEXUS","assessments":["check-dependencies"],"findings":["finding-unknown"],"label":"Compares dependencies","second":12},{"agent":"CORTEX","assessments":["check-notes"],"findings":[],"label":"Not assessed: no head release notes","second":18},{"agent":"MIRROR","assessments":["check-deployment"],"findings":[],"label":"Not assessed: no head deployment label","second":30},{"agent":"DELTA","assessments":["check-files"],"findings":["finding-changed-files"],"label":"Lists changed files","second":0}],"missionId":"example-v1-incomplete"}}}</script>
+<script>
+'use strict'
+const modules = {}
+modules.squadron = (() => {
+
+
+/** The launch squadron. Every OWL is the same mint green and is told apart by name, number and shape. */
+const SQUADRON                                                                = [
+  { callsign: 'SENTINEL', number: 'OWL-01', shape: 'triangle' },
+  { callsign: 'CORTEX', number: 'OWL-02', shape: 'circle' },
+  { callsign: 'ORIGIN', number: 'OWL-03', shape: 'square' },
+  { callsign: 'MIRROR', number: 'OWL-04', shape: 'diamond' },
+  { callsign: 'NEXUS', number: 'OWL-05', shape: 'pentagon' },
+  { callsign: 'DELTA', number: 'OWL-06', shape: 'hexagon' },
+]
+
+/** SVG path on a 24 by 24 grid. A callsign outside the squadron gets the star. */
+const SHAPE_PATHS                                  = {
+  triangle: 'M12 2 22 21 2 21Z',
+  circle: 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 1 0 0-19Z',
+  square: 'M3.5 3.5H20.5V20.5H3.5Z',
+  diamond: 'M12 1 23 12 12 23 1 12Z',
+  pentagon: 'M12 1.8 22.5 9.4 18.5 21.6H5.5L1.5 9.4Z',
+  hexagon: 'M6.5 2.5H17.5L23 12 17.5 21.5H6.5L1 12Z',
+  star: 'M12 1 14.6 9.4 23 12 14.6 14.6 12 23 9.4 14.6 1 12 9.4 9.4Z',
+}
+
+return { SQUADRON, SHAPE_PATHS }
+})()
+modules.text = (() => {
+/**
+ * Characters that are invisible or can reorder the text around them: controls, direction marks and
+ * overrides, and blank or invisible fillers. README.md lists them all. U+200C, U+200D and U+FE0F are
+ * left alone, because real scripts and emoji need them.
+ */
+const HIDDEN = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u2069\u2800\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu
+
+/** Makes hidden characters visible as [U+XXXX], so a record cannot disguise its own text. */
+function visible(text        )         {
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(HIDDEN, (char) => `[U+${char.codePointAt(0) .toString(16).toUpperCase().padStart(4, '0')}]`)
+}
+
+/** Longest id or agent name that is written out. A valid id fits. */
+const NAME_LIMIT = 128
+/** Longest file path, release name or pointer that is written out. */
+const PATH_LIMIT = 300
+/** How much of a longer one is kept from its start. The rest of the limit comes from its end. */
+const PATH_HEAD = 180
+
+/** A name as it is written in messages and on the page. Cut first, so a huge one is never processed whole. */
+function short(text        , limit = NAME_LIMIT)         {
+  if (text.length <= limit) return visible(text)
+  return `${visible(text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, ''))}…`
+}
+
+/** A file path, release name or pointer as it is written. The middle is cut: the end holds the file name. */
+function shortPath(text        )         {
+  if (text.length <= PATH_LIMIT) return visible(text)
+  // Neither cut may leave half of a surrogate pair.
+  const head = text.slice(0, PATH_HEAD).replace(/[\uD800-\uDBFF]$/, '')
+  const tail = text.slice(PATH_HEAD + 1 - PATH_LIMIT).replace(/^[\uDC00-\uDFFF]/, '')
+  return `${visible(head)}…${visible(tail)}`
+}
+
+function clock(seconds               )         {
+  if (seconds === null) return 'time not recorded'
+  const whole = Math.floor(seconds)
+  return [Math.floor(whole / 60), whole % 60].map((part) => String(part).padStart(2, '0')).join(':')
+}
+
+function plural(n        , one        , many = `${one}s`)         {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+return { visible, NAME_LIMIT, PATH_LIMIT, short, shortPath, clock, plural }
+})()
+modules.model = (() => {
+/**
+ * Turns a report and a replay into everything the page shows. Nothing is added that the records
+ * do not hold. The input is untrusted: every problem is listed, and a finding that is in the
+ * report is always in the result.
+ */
+const { SQUADRON } = modules.squadron
+const { plural, short, shortPath, visible } = modules.text
+
+
+
+
+
+
+/** Time added after the last event, so it can be read before playback ends. */
+const TAIL = 6
+
+const PROBLEM_LIMIT = 100
+
+const isObject = (value         )                => value !== null && typeof value === 'object' && !Array.isArray(value)
+const own = (record      , key        )          => (Object.hasOwn(record, key) ? record[key] : undefined)
+const raw = (record      , key        )                => {
+  const value = own(record, key)
+  return typeof value === 'string' && /\S/.test(value) ? value : null
+}
+const text = (record      , key        )                => {
+  const value = raw(record, key)
+  return value === null ? null : visible(value)
+}
+/** For values that are repeated wherever they are used. */
+const name = (record      , key        , cut                            = short)                => {
+  const value = raw(record, key)
+  return value === null ? null : cut(value)
+}
+/** Like text, but an empty string is a value. */
+const anyText = (record      , key        )                => {
+  const value = own(record, key)
+  return typeof value === 'string' ? visible(value) : null
+}
+
+/** A model with nothing to show but its problems. */
+function unreadableModel(problems           )              {
+  return {
+    readable: false, empty: false, missionId: null, service: null,
+    coverage: 'unknown', coverageNote: 'No report could be read, so coverage is unknown.',
+    problemsNotListed: 0,
+    releases: [], findings: [], owls: [], events: [], notAssessed: [], missingFromReplay: [], openQuestions: [],
+    scenarios: [], scenariosCompared: false, counts: { findings: null, evidence: null, notAssessed: null, events: null }, duration: 0, problems,
+  }
+}
+
+function buildModel(report         , replay         )              {
+  try {
+    return build(report, replay)
+  } catch {
+    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }])
+  }
+}
+
+function build(report         , replay         )              {
+  const problems            = []
+  let notListed = 0
+  const kinds = new Set        ()
+  // Callers shorten any name they put in a message.
+  const note = (level                  , code        , message        ) => {
+    const problem          = { code, level, message: visible(message) }
+    if (problems.length < PROBLEM_LIMIT) problems.push(problem)
+    else {
+      notListed++
+      if (kinds.has(code)) return
+      // A new kind takes the place of one of the most repeated kind, so that no kind goes unmentioned.
+      const counts = new Map                ()
+      for (const p of problems) counts.set(p.code, (counts.get(p.code) ?? 0) + 1)
+      const [common] = [...counts].sort((a, b) => b[1] - a[1])[0]
+      problems.splice(problems.findLastIndex((p) => p.code === common), 1)
+      problems.push(problem)
+    }
+    kinds.add(code)
+  }
+  const error = (code        , message        ) => note('error', code, message)
+  const warn = (code        , message        ) => note('warning', code, message)
+
+  if (!isObject(report)) {
+    error('report-missing', 'There is no report record. Nothing can be shown without it.')
+    return unreadableModel(problems)
+  }
+
+  /** The list at `key`, or null when the record does not hold one. */
+  const list = (record      , key        , what        , required         )                   => {
+    const value = own(record, key)
+    if (Array.isArray(value)) return value
+    if (value !== undefined) error('not-a-list', `${what} is not a list.`)
+    else if (required) error('missing-field', `${what} is missing.`)
+    return null
+  }
+  const objects = (entries                  , what        )         => (entries ?? []).flatMap((entry, i) => {
+    if (isObject(entry)) return [entry]
+    error('bad-entry', `${what} ${i + 1} is not a record.`)
+    return []
+  })
+
+  if (own(report, 'version') !== 1) error('version', 'The report does not say it is version 1. It is read as version 1.')
+  if (own(report, 'simulation') !== true) {
+    warn('simulation', 'The report does not mark itself as simulated. Version 1 only produces simulated results, so treat it as simulated.')
+  }
+  const missionId = name(report, 'missionId')
+  if (missionId === null) error('missing-field', 'The report has no mission id.')
+  const service = name(report, 'service')
+  if (service === null) error('missing-field', 'The report names no service.')
+
+  // Evidence
+  const evidenceList = list(report, 'evidence', 'The evidence list', true)
+  const evidenceById = new Map                      ()
+  for (const entry of objects(evidenceList, 'Evidence record')) {
+    const id = raw(entry, 'id')
+    if (id === null) { error('missing-field', 'An evidence record has no id.'); continue }
+    if (evidenceById.has(id)) { error('duplicate-evidence', `Two evidence records have the id "${short(id)}". The first is shown.`); continue }
+    const view               = {
+      id: short(id), missing: false, path: name(entry, 'path', shortPath), fullPath: text(entry, 'path'),
+      release: name(entry, 'release', shortPath),
+      pointer: typeof own(entry, 'pointer') === 'string' ? shortPath(own(entry, 'pointer')          ) : null,
+      excerpt: anyText(entry, 'excerpt'),
+    }
+    if (view.path === null) error('missing-field', `Evidence "${short(id)}" names no file.`)
+    if (view.release === null) error('missing-field', `Evidence "${short(id)}" names no release.`)
+    evidenceById.set(id, view)
+  }
+
+  // Findings. Every entry of the report's list gets a row, so the count always matches.
+  const findingList = list(report, 'findings', 'The findings list', true)
+  const findings                = []
+  const findingsById = new Map                       ()
+  const usedEvidence = new Set        ()
+  ;(findingList ?? []).forEach((entry, i) => {
+    const record = isObject(entry) ? entry : {}
+    if (!isObject(entry)) error('bad-entry', `Finding ${i + 1} is not a record.`)
+    const id = raw(record, 'id')
+    const which = id === null ? `Finding ${i + 1}` : `Finding "${short(id)}"`
+    if (id === null) error('missing-field', `Finding ${i + 1} has no id.`)
+    const title = text(record, 'title')
+    if (title === null) error('missing-field', `${which} has no title.`)
+    const agent = raw(record, 'agent')
+    if (agent === null) error('missing-field', `${which} names no agent.`)
+
+    const refs = own(record, 'evidence')
+    if (!Array.isArray(refs) || refs.length === 0) error('no-evidence', `${which} refers to no evidence.`)
+    const listed            = Array.isArray(refs) ? refs : []
+    const distinct = [...new Set(listed)]
+    if (distinct.length < listed.length) error('duplicate-reference', `${which} lists the same evidence more than once. It is shown once.`)
+    const evidence                 = distinct.map((ref) => {
+      if (typeof ref === 'string') {
+        const found = evidenceById.get(ref)
+        if (found) { usedEvidence.add(ref); return found }
+      }
+      const label = typeof ref === 'string' ? ref : 'unreadable reference'
+      error('dangling-evidence', `${which} refers to evidence "${short(label)}", which is not in the report.`)
+      return { id: short(label), missing: true, path: null, fullPath: null, release: null, pointer: null, excerpt: null }
+    })
+
+    const view              = {
+      key: `f${i}`, id, agent, title: title ?? '(no title recorded)', detail: text(record, 'detail'),
+      impact: text(record, 'impact'), confidence: text(record, 'confidence'),
+      recommendation: text(record, 'recommendation'), evidence, second: null, inReplay: false,
+    }
+    findings.push(view)
+    if (id !== null) {
+      const same = findingsById.get(id)
+      if (same) { error('duplicate-finding', `Two findings have the id "${short(id)}". Both are shown.`); same.push(view) }
+      else findingsById.set(id, [view])
+    }
+  })
+  const unused = [...evidenceById.keys()].filter((id) => !usedEvidence.has(id)).length
+  if (unused > 0 && findingList !== null) warn('unused-evidence', `${plural(unused, 'evidence record is', 'evidence records are')} not used by any finding.`)
+
+  // Assessments
+  const assessmentList = list(report, 'assessments', 'The assessments list', false)
+  const assessments                   = objects(assessmentList, 'Assessment').map((entry, i) => {
+    const id = raw(entry, 'id')
+    const status = own(entry, 'status')
+    const check = text(entry, 'check')
+    if (check === null) error('missing-field', `Assessment ${i + 1} does not name its check.`)
+    if (status !== 'assessed' && status !== 'not_assessed') error('bad-status', `Assessment ${i + 1} has no usable status.`)
+    if (status === 'not_assessed' && text(entry, 'reason') === null) error('missing-field', `Assessment ${i + 1} was not assessed and gives no reason.`)
+    return {
+      key: `a${i}`, id, agent: raw(entry, 'agent'), check: check ?? '(check not recorded)',
+      status: status === 'assessed' || status === 'not_assessed' ? status : 'unknown', reason: text(entry, 'reason'),
+    }
+  })
+  const assessmentsById = new Map                        ()
+  for (const item of assessments) {
+    if (item.id === null) error('missing-field', `The check "${short(item.check)}" has no id.`)
+    else if (assessmentsById.has(item.id)) error('duplicate-assessment', `Two assessments have the id "${short(item.id)}".`)
+    else assessmentsById.set(item.id, item)
+  }
+
+  // Replay
+  const events              = []
+  let replayEvents                   = null
+  if (!isObject(replay)) {
+    error('replay-missing', 'There is no replay record, so there is no timeline. The findings below come from the report.')
+  } else if (typeof own(replay, 'missionId') !== 'string' || own(replay, 'missionId') !== own(report, 'missionId')) {
+    error('mission-mismatch', `The replay is for mission "${name(replay, 'missionId') ?? 'not recorded'}" and the report is for "${missionId ?? 'not recorded'}". The replay is not used.`)
+  } else {
+    replayEvents = list(replay, 'events', 'The list of replay events', true)
+  }
+
+  const seenEvents = new Set        ()
+  const shownFindings = new Set        ()
+  const shownAssessments = new Set        ()
+  let previous = -Infinity
+  ;(replayEvents ?? []).forEach((entry, i) => {
+    const which = `Replay event ${i + 1}`
+    if (!isObject(entry)) { error('bad-entry', `${which} is not a record.`); return }
+    const value = own(entry, 'second')
+    const second = typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+    if (second === null) error('bad-time', `${which} has no usable time. It is listed at the end.`)
+    else {
+      if (second < previous) warn('out-of-order', `${which} is earlier than an event before it. The timeline is sorted by time.`)
+      previous = Math.max(previous, second)
+    }
+    const agent = raw(entry, 'agent')
+    if (agent === null) error('missing-field', `${which} names no agent.`)
+    const ids = (key        , required         )           => (list(entry, key, `The ${key} of ${which.toLowerCase()}`, required) ?? [])
+      .flatMap((ref) => {
+        if (typeof ref === 'string') return [ref]
+        error('bad-entry', `${which} holds a reference that is not text.`)
+        return []
+      })
+    const findingIds = ids('findings', true)
+    const assessmentIds = ids('assessments', false)
+    const label = text(entry, 'label')
+
+    const signature = JSON.stringify([second, agent, label, findingIds, assessmentIds])
+    if (seenEvents.has(signature)) { warn('duplicate-event', `${which} repeats an earlier event. It is shown once.`); return }
+    seenEvents.add(signature)
+
+    const event            = {
+      key: `e${i}`, second, agent, label, findings: [], unknownFindings: [], assessments: [], unknownAssessments: [],
+    }
+    for (const id of findingIds) {
+      const matches = findingsById.get(id)
+      if (!matches) {
+        error('unknown-finding', `${which} refers to finding "${short(id)}", which is not in the report.`)
+        event.unknownFindings.push(short(id))
+        continue
+      }
+      if (shownFindings.has(id)) { warn('repeated-finding', `Finding "${short(id)}" appears in the replay more than once.`); continue }
+      shownFindings.add(id)
+      for (const finding of matches) {
+        if (finding.agent !== agent) {
+          warn('agent-mismatch', `${which} credits finding "${short(id)}" to ${short(agent ?? 'no agent')}, and the report credits ${short(finding.agent ?? 'no agent')}. The report is followed.`)
+        }
+        finding.inReplay = true
+        finding.second = second
+        event.findings.push(finding)
+      }
+    }
+    for (const id of assessmentIds) {
+      const found = assessmentsById.get(id)
+      if (!found) {
+        error('unknown-assessment', `${which} refers to check "${short(id)}", which is not in the report.`)
+        event.unknownAssessments.push(short(id))
+      } else if (shownAssessments.has(id)) {
+        warn('repeated-assessment', `Check "${short(id)}" appears in the replay more than once.`)
+      } else {
+        shownAssessments.add(id)
+        event.assessments.push(found)
+      }
+    }
+    events.push(event)
+  })
+  events.sort((a, b) => (a.second ?? Infinity) - (b.second ?? Infinity) || 0)
+
+  const missingFromReplay = findings.filter((finding) => !finding.inReplay)
+  if (replayEvents !== null && missingFromReplay.length > 0) {
+    error('not-in-replay', `${plural(missingFromReplay.length, 'finding')} in the report ${missingFromReplay.length === 1 ? 'is' : 'are'} not in the replay. ${missingFromReplay.length === 1 ? 'It is' : 'They are'} listed separately.`)
+  }
+
+  // Coverage is never shown as better than the report's own records support.
+  const agentList = list(report, 'agents', 'The list of agent runs', false)
+  const runs = objects(agentList, 'Agent run')
+  const notAssessed = assessments.filter((a) => a.status === 'not_assessed')
+  const unclear = assessments.filter((a) => a.status === 'unknown').length
+  // What keeps the records from showing that every check was made. A list that is absent altogether
+  // is different: it has its own note below.
+  const gaps           = []
+  if (Object.hasOwn(report, 'assessments')) {
+    if (assessmentList === null) gaps.push('the list of checks cannot be read')
+    else if (assessmentList.length === 0) gaps.push('the list of checks is empty')
+    else if (assessments.length < assessmentList.length) gaps.push('a check cannot be read')
+  }
+  if (Object.hasOwn(report, 'agents')) {
+    if (agentList === null) gaps.push('the list of agent runs cannot be read')
+    else if (runs.length < agentList.length) gaps.push('an agent run cannot be read')
+    if (runs.some((run) => own(run, 'status') !== 'completed')) gaps.push('an agent run is not recorded as completed')
+  }
+  const stated = own(report, 'coverage')
+  let coverage                          = stated === 'complete' || stated === 'partial' ? stated : 'unknown'
+  let coverageNote
+  if (coverage === 'unknown') error('coverage', 'The report does not state its coverage.')
+  if (notAssessed.length > 0) gaps.push('a check was not assessed')
+  if (unclear > 0) gaps.push('a check has no usable status')
+  if (coverage === 'complete' && gaps.length > 0) {
+    error('coverage', `The report says coverage is complete, but ${gaps.join(', and ')}. Coverage is shown as partial.`)
+    coverage = 'partial'
+  }
+  if (notAssessed.length > 0) {
+    coverageNote = `${plural(notAssessed.length, 'check was', 'checks were')} not assessed. That is neither a pass nor a finding.`
+  } else if (coverage === 'partial') {
+    coverageNote = !Object.hasOwn(report, 'assessments')
+      ? 'Coverage is partial, but this report does not list which checks were not assessed.'
+      : gaps.length > 0
+        ? `Coverage is partial: ${gaps.join(', and ')}.`
+        : 'Coverage is partial. See the agent runs for what was not finished.'
+  } else if (coverage === 'complete') {
+    coverageNote = assessmentList === null
+      ? 'This report does not list its individual checks. Anything not examined is unknown.'
+      : 'Every check listed in this report was assessed. Anything not listed was not examined.'
+  } else {
+    coverageNote = 'Treat the result as incomplete.'
+  }
+
+  // OWLs named anywhere in the records, squadron order first.
+  const names = new Set               ([
+    ...runs.map((run) => raw(run, 'callsign')).filter((name) => name !== null),
+    ...findings.map((f) => f.agent), ...assessments.map((a) => a.agent), ...events.map((e) => e.agent),
+  ])
+  const order = (agent               ) => {
+    const at = SQUADRON.findIndex((owl) => owl.callsign === agent)
+    return at < 0 ? SQUADRON.length : at
+  }
+  const owls            = [...names].sort((a, b) => order(a) - order(b)).map((agent) => {
+    const known = SQUADRON.find((owl) => owl.callsign === agent)
+    if (!known && agent !== null) warn('unknown-agent', `"${short(agent)}" is not one of the six OWLs.`)
+    const run = runs.find((entry) => raw(entry, 'callsign') === agent) ?? {}
+    return {
+      agent, name: agent === null ? 'No agent recorded' : short(agent), number: known?.number ?? null,
+      shape: known?.shape ?? 'star', version: name(run, 'version'), scope: text(run, 'scope'), status: name(run, 'status'),
+      findings: findings.filter((f) => f.agent === agent), assessments: assessments.filter((a) => a.agent === agent),
+    }
+  })
+
+  // Releases and scenarios
+  const releaseRecord = own(report, 'releases')
+  const releases                          = !isObject(releaseRecord) ? [] : (['base', 'head']         ).map((key) => {
+    const side = own(releaseRecord, key)
+    const record = isObject(side) ? side : {}
+    return { side: key === 'base' ? 'Base' : 'Head', release: name(record, 'release', shortPath), digest: name(record, 'digest') }
+  })
+  const flag = (record      , key        ) => {
+    const value = own(record, key)
+    return typeof value === 'boolean' ? value : null
+  }
+  const scenarios                 = objects(list(report, 'scenarios', 'The scenarios list', false), 'Scenario').map((entry) => ({
+    role: text(entry, 'role') ?? '(role not recorded)', action: text(entry, 'action') ?? '(action not recorded)',
+    expected: flag(entry, 'expected'), observed: flag(entry, 'observed'),
+  }))
+
+  // The records have no question field. What is left open is each recommended action and each unmade check.
+  const openQuestions                               = [
+    ...findings.filter((f) => f.recommendation !== null)
+      .map((f) => ({ agent: f.agent, text: f.recommendation , findingKey: f.key })),
+    ...notAssessed.map((a) => ({
+      agent: a.agent, text: `Not assessed: ${a.check}. ${a.reason ?? 'No reason recorded.'}`, findingKey: null,
+    })),
+  ]
+
+  const last = events.reduce((max, event) => Math.max(max, event.second ?? 0), 0)
+  return {
+    readable: true,
+    empty: findingList !== null && findings.length === 0 && events.length === 0,
+    missionId, service, coverage, coverageNote, releases, findings, owls, events, notAssessed, missingFromReplay,
+    openQuestions, scenarios,
+    scenariosCompared: !assessments.some((a) => a.id === 'mission.scenarios' && a.status !== 'assessed'),
+    counts: {
+      findings: findingList === null ? null : findings.length,
+      evidence: evidenceList === null ? null : evidenceList.length,
+      notAssessed: assessmentList === null ? null : notAssessed.length,
+      events: replayEvents === null ? null : events.length,
+    },
+    // Whole seconds, so that the slider, which moves in steps of one, can reach the end.
+    duration: events.some((event) => event.second !== null) ? Math.ceil(last + TAIL) : 0,
+    problems,
+    problemsNotListed: notListed,
+  }
+}
+
+return { unreadableModel, buildModel }
+})()
+modules.debrief = (() => {
+/** The whole mission as plain text, from the same model as the page. */
+const { clock, plural } = modules.text
+
+
+
+
+
+
+
+const SIMULATION_LABEL = 'SIMULATION: local simulated result. Not a safety certification or a professional audit.'
+
+const NOT_STATED = 'Not stated in the report'
+
+function evidenceLine(item                                 )         {
+  if (item.missing) return `${item.id}: referenced, but not in the report`
+  const where = item.pointer === null ? '' : item.pointer === '' ? ', whole value' : `, at ${item.pointer}`
+  const excerpt = item.excerpt === null ? '' : item.excerpt === '' ? '. Excerpt: empty' : `. Excerpt: ${item.excerpt}`
+  return `${item.path ?? 'file not recorded'} in release ${item.release ?? 'not recorded'}${where}${excerpt}`
+}
+
+/** A record longer than this is written out once and named after that. */
+const REPEATABLE = 200
+
+function problemsNotListed(n        )         {
+  return `${plural(n, 'more problem is', 'more problems are')} not listed.`
+}
+
+function count(value               )         {
+  return value === null ? 'Not listed' : String(value)
+}
+
+function debrief(model             )                   {
+  const sections                   = []
+  const add = (heading        , lines          ) => { sections.push({ heading, lines }) }
+  const owlName = (agent               ) => {
+    const owl = model.owls.find((entry) => entry.agent === agent)
+    return !owl ? 'No agent recorded' : owl.number ? `${owl.name} (${owl.number})` : owl.name
+  }
+
+  if (model.problems.length > 0) {
+    const rest = model.problemsNotListed > 0 ? [problemsNotListed(model.problemsNotListed)] : []
+    add('Problems in these records', [...model.problems.map((p) => p.message), ...rest])
+  }
+  if (!model.readable) return sections
+
+  add('Mission', [
+    SIMULATION_LABEL,
+    `Mission ${model.missionId ?? 'not recorded'}, service ${model.service ?? 'not recorded'}.`,
+    `Findings: ${count(model.counts.findings)}. Not assessed: ${count(model.counts.notAssessed)}. Evidence records: ${count(model.counts.evidence)}.`,
+    ...model.releases.map((r) => `${r.side} release ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),
+  ])
+  add('Coverage', [`Coverage: ${model.coverage}. ${model.coverageNote}`])
+
+  add('Timeline', model.events.length === 0 ? ['No replay events.'] : model.events.map((event) => {
+    const parts = [
+      ...event.findings.map((f) => f.title),
+      ...event.unknownFindings.map((id) => `unknown finding ${id}`),
+    ]
+    const label = event.label ? `${event.label}. ` : ''
+    const found = parts.length === 0 ? 'No finding.' : `${plural(parts.length, 'finding')}: ${parts.join('; ')}.`
+    return `${clock(event.second)} ${owlName(event.agent)}. ${label}${found}`
+  }))
+
+  const written = new Set              ()
+  const cite = (item              ) => {
+    const line = evidenceLine(item)
+    if (line.length <= REPEATABLE) return line
+    if (written.has(item)) return `${item.id}, written out above`
+    written.add(item)
+    return line
+  }
+
+  for (const owl of model.owls) {
+    const lines           = []
+    if (owl.scope) lines.push(`Scope: ${owl.scope}${owl.version ? ` (version ${owl.version})` : ''}. Run ${owl.status ?? 'status not recorded'}.`)
+    if (owl.findings.length === 0) lines.push('No findings recorded.')
+    for (const f of owl.findings) {
+      lines.push(`${f.title}. Impact: ${f.impact ?? NOT_STATED}. Confidence: ${f.confidence ?? NOT_STATED}.`)
+      if (!f.inReplay) lines.push('  Not in the replay timeline.')
+      lines.push(`  Detail: ${f.detail ?? NOT_STATED}`)
+      lines.push(`  Recommendation: ${f.recommendation ?? NOT_STATED}`)
+      for (const item of f.evidence) lines.push(`  Evidence: ${cite(item)}`)
+    }
+    add(owlName(owl.agent), lines)
+  }
+
+  add('Not assessed', model.notAssessed.length > 0
+    ? model.notAssessed.map((a) => `${owlName(a.agent)}: ${a.check}. ${a.reason ?? 'No reason recorded.'}`)
+    : [model.counts.notAssessed === null ? 'The report does not list its checks.' : 'No listed check is marked as not assessed.'])
+
+  add('Open questions', model.openQuestions.length > 0
+    ? model.openQuestions.map((q) => `${owlName(q.agent)}: ${q.text}`)
+    : ['The records hold no recommended action or unmade check.'])
+
+  if (model.scenarios.length > 0) {
+    const outcome = (value                ) => (value === null ? 'not recorded' : value ? 'allowed' : 'refused')
+    add('Scenarios', model.scenarios.map((s) => {
+      const result = !model.scenariosCompared ? 'Supplied, not compared'
+        : s.expected === null || s.observed === null ? 'Not comparable' : s.expected === s.observed ? 'As expected' : 'MISMATCH'
+      return `${s.role}, ${s.action}: expected ${outcome(s.expected)}, observed ${outcome(s.observed)}. ${result}.`
+    }))
+  }
+  return sections
+}
+
+function debriefText(model             )         {
+  return debrief(model).map((s) => `${s.heading}\n${s.lines.join('\n')}`).join('\n\n') + '\n'
+}
+
+return { SIMULATION_LABEL, NOT_STATED, evidenceLine, problemsNotListed, count, debrief, debriefText }
+})()
+modules.playback = (() => {
+/** Timeline position as plain values. The page owns the timer. */
+
+
+
+
+
+/** A long mission is compressed so that playback takes at most this many seconds. */
+const LONGEST_PLAYBACK = 45
+
+const rate = (duration        )         => Math.max(1, duration / LONGEST_PLAYBACK)
+
+/** A replay opens complete, so everything can be read without playing it. */
+const opened = (duration        )           => ({ time: duration, playing: false })
+
+function seek(time        , duration        )           {
+  return { time: Number.isFinite(time) ? Math.min(Math.max(time, 0), duration) : 0, playing: false }
+}
+
+function play(state          , duration        )           {
+  return { time: state.time >= duration ? 0 : state.time, playing: duration > 0 }
+}
+
+function tick(state          , elapsed        , duration        )           {
+  if (!state.playing) return state
+  const time = Math.min(duration, state.time + Math.max(0, elapsed) * rate(duration))
+  return { time, playing: time < duration }
+}
+
+/** Moves to the next or previous event time. Stays put at either end. */
+function step(state          , times                   , direction        )           {
+  const sorted = [...new Set(times.filter((t) => t !== null))].sort((a, b) => a - b)
+  const next = direction === 1 ? sorted.find((t) => t > state.time) : sorted.findLast((t) => t < state.time)
+  return { time: next ?? state.time, playing: false }
+}
+
+/**
+ * What the slider shows. A time between the limits never appears on a limit: a slider already at its
+ * end sends nothing when asked to go there.
+ */
+function sliderValue(time        , duration        )         {
+  if (time <= 0) return 0
+  if (time >= duration) return duration
+  return duration < 2 ? time : Math.min(Math.max(Math.round(time), 1), duration - 1)
+}
+
+/** Whole seconds, unless there is no whole second between the limits. */
+const sliderStep = (duration        )         => (duration > 0 && duration < 2 ? 'any' : '1')
+
+const revealed = (second               , time        )          => second === null || second <= time
+
+return { LONGEST_PLAYBACK, rate, opened, seek, play, tick, step, sliderValue, sliderStep, revealed }
+})()
+modules.styles = (() => {
+/** Scoped under .argr. Put into the mounted element, so a bundler needs no CSS handling. */
+const replayStyles = `
+.argr{--bg:#07111c;--panel:#0b1a29;--line:#28394a;--text:#eaf3f9;--muted:#aec0d1;--mint:#86ffcd;--warn:#ffc176;--bad:#ff9b87;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  container-type:inline-size;box-sizing:border-box;width:100%;min-width:0;padding:16px;background:var(--bg);color:var(--text);
+  font:15px/1.5 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;color-scheme:dark}
+.argr *,.argr *::before,.argr *::after{box-sizing:border-box}
+.argr h2,.argr h3,.argr h4{margin:0;line-height:1.25;color:var(--text)}
+.argr h2{font-size:1.35rem}.argr h3{font-size:1.1rem;margin-bottom:8px}.argr h4{font-size:1rem}
+.argr p{margin:4px 0}.argr ul,.argr ol{margin:0;padding:0;list-style:none}
+.argr section,.argr details{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.argr button,.argr input{font:inherit;color:inherit}
+.argr button{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 12px;min-height:36px;cursor:pointer}
+.argr button:hover:not([aria-disabled="true"]){border-color:var(--mint)}
+.argr button[aria-disabled="true"]{opacity:.45;cursor:default}
+.argr :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.argr .argr-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.argr .argr-sim{border:1px solid var(--warn);color:var(--warn);padding:6px 10px;margin:10px 0;font:13px/1.5 var(--mono)}
+.argr .argr-muted{color:var(--muted)}
+.argr .argr-flag:empty{display:none}
+.argr .argr-problems{border:2px solid var(--bad);padding:12px}
+.argr .argr-problems li{margin:4px 0}
+.argr .argr-counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.argr .argr-counts li{background:var(--panel);border:1px solid var(--line);padding:6px 12px;min-width:104px}
+.argr .argr-counts strong{display:block;font:600 1.3rem var(--mono);color:var(--mint)}
+.argr .argr-shape{width:14px;height:14px;fill:var(--mint);flex:none;vertical-align:-2px;margin-right:6px}
+.argr .argr-owlname{font:600 13px/1.6 var(--mono);color:var(--mint);white-space:nowrap}
+.argr .argr-owlname small{color:var(--muted);font-weight:400;margin-left:6px}
+.argr .argr-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.argr .argr-time{font:13px var(--mono);color:var(--muted)}
+.argr input[type=range]{display:block;width:100%;margin:10px 0;accent-color:var(--mint)}
+.argr .argr-map{border:1px solid var(--line);padding:6px 8px;background-color:var(--panel);
+  background-image:linear-gradient(#89b0d118 1px,transparent 1px),linear-gradient(90deg,#89b0d118 1px,transparent 1px);background-size:28px 28px}
+.argr .argr-lane{display:grid;grid-template-columns:11rem minmax(0,1fr);align-items:center;gap:8px;min-height:40px}
+.argr .argr-track{position:relative;height:36px;margin:0 14px}
+.argr .argr-track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #416174}
+.argr .argr-head{position:absolute;top:0;bottom:0;width:1px;background:#86ffcd55}
+.argr .argr-owl{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border:1px solid var(--mint);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:#0b1a29;pointer-events:none;transition:left .3s linear}
+.argr .argr-owl .argr-shape{margin:0}
+.argr .argr-mark{position:absolute;top:50%;width:26px;height:26px;min-height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;
+  display:flex;align-items:center;justify-content:center;z-index:1}
+.argr .argr-mark .argr-shape{margin:0}
+.argr .argr-mark.argr-upcoming .argr-shape{fill:none;stroke:var(--muted);stroke-width:2}
+.argr .argr-events>li{border-left:2px solid var(--mint);padding:4px 0 8px 12px;margin-bottom:8px}
+.argr .argr-events>li.argr-upcoming{border-left:2px dashed var(--line);color:var(--muted)}
+.argr .argr-events>li.argr-current{background:var(--panel)}
+.argr .argr-finding{display:block;width:100%;text-align:left;margin-top:6px}
+.argr .argr-finding span{display:block}
+.argr .argr-meta{font:12px/1.6 var(--mono);color:var(--muted)}
+.argr .argr-flag{color:var(--warn)}
+.argr .argr-owlblock{margin-top:14px}
+.argr .argr-debrief h4{margin-top:14px}
+.argr .argr-debrief p{white-space:pre-wrap}
+.argr summary{cursor:pointer;font-weight:600;min-height:28px}
+.argr dialog{width:min(40rem,calc(100vw - 16px));max-width:none;max-height:calc(100vh - 16px);padding:0;border:1px solid var(--mint);
+  border-radius:6px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;text-align:left}
+.argr dialog[open]{display:flex;flex-direction:column;position:fixed;inset:0;margin:auto;height:fit-content;z-index:2147483647}
+.argr dialog::backdrop{background:#020812cc}
+.argr .argr-dialoghead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.argr .argr-dialoghead h3{margin:0;min-width:0}
+.argr .argr-dialoghead button{flex:none;white-space:nowrap}
+.argr .argr-dialogbody{overflow:auto;min-height:0;padding:14px 16px}
+.argr dl{margin:0;display:grid;grid-template-columns:8rem minmax(0,1fr);gap:4px 12px}
+.argr dt{color:var(--muted)}.argr dd{margin:0;white-space:pre-wrap}
+.argr .argr-evidence{border:1px solid var(--line);padding:8px 10px;margin-top:8px}
+.argr .argr-mono{font:13px/1.6 var(--mono)}
+.argr.argr-still *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@container (max-width:520px){
+  .argr .argr-lane{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 0}
+  .argr dl{grid-template-columns:minmax(0,1fr);gap:0}.argr dd{margin-bottom:8px}
+  .argr .argr-counts li{min-width:0;flex:1 1 40%}
+}
+`
+
+return { replayStyles }
+})()
+modules.dom = (() => {
+/** Elements are built with text nodes and attributes only. Record text is never parsed as markup. */
+const { SHAPE_PATHS } = modules.squadron
+
+
+/** Lists are passed as arrays. Spreading a long one into arguments overflows the stack. */
+
+
+function makeDom(doc          ) {
+  function fill(parent      , child       )       {
+    if (Array.isArray(child)) {
+      for (const item of child) fill(parent, item)
+    } else if (child !== null && child !== false && child !== undefined) {
+      parent.appendChild(typeof child === 'string' ? doc.createTextNode(child) : child)
+    }
+  }
+  function h                                       (
+    tag   , attrs                         = {}, ...children
+  )                           {
+    const element = doc.createElement(tag)
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value)
+    for (const child of children) fill(element, child)
+    return element
+  }
+  function shape(kind       )                {
+    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    for (const [name, value] of [['class', 'argr-shape'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['data-shape', kind]]         ) {
+      svg.setAttribute(name, value)
+    }
+    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', SHAPE_PATHS[kind])
+    svg.append(path)
+    return svg
+  }
+  return { h, fill, shape }
+}
+
+return { makeDom }
+})()
+modules.mount = (() => {
+const { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, SIMULATION_LABEL } = modules.debrief
+const { makeDom,            } = modules.dom
+const { buildModel, unreadableModel } = modules.model
+const { opened, play, revealed, seek, sliderStep, sliderValue, step, tick,               } = modules.playback
+const { replayStyles } = modules.styles
+const { clock, plural, short } = modules.text
+
+
+const TICK_MS = 100
+
+/** A record that several others share is written once, so this grows with the records and no faster. */
+function fingerprint(model             )         {
+  const seen = new Map                ()
+  return JSON.stringify(model, (_, value         ) => {
+    if (value === null || typeof value !== 'object') return value
+    const at = seen.get(value)
+    if (at !== undefined) return at
+    seen.set(value, seen.size)
+    return value
+  })
+}
+
+function sameModel(a             , b             )          {
+  try {
+    return fingerprint(a) === fingerprint(b)
+  } catch {
+    return false
+  }
+}
+let mounts = 0
+
+/** Renders a mission replay inside `element`, after whatever the element already holds. */
+function mountReplay(element         , options              )               {
+  const doc = element?.ownerDocument
+  if (!doc) throw new TypeError('mountReplay needs a DOM element')
+  const win = doc.defaultView
+  const { h, fill, shape } = makeDom(doc)
+  const prefix = `argr${++mounts}`
+
+  let current               = { ...options }
+  let model = buildModel(current.report, current.replay)
+  let state           = opened(model.duration)
+  let timer
+  let listeners = new AbortController()
+  let destroyed = false
+  let openKey                = null
+  let opener                     = null
+  let paint             = () => {}
+  let closeDialog             = () => {}
+
+  const motion = typeof win.matchMedia === 'function' ? win.matchMedia('(prefers-reduced-motion: reduce)') : null
+  const reduced = () => current.reducedMotion ?? motion?.matches ?? false
+
+  const root = h('div', { class: 'argr', role: 'region', 'aria-labelledby': `${prefix}-title`, tabindex: '-1' })
+  const on = (target             , type        , handler                        ) => {
+    target.addEventListener(type, handler, { signal: listeners.signal })
+  }
+
+  function stop() {
+    if (timer !== undefined) win.clearInterval(timer)
+    timer = undefined
+  }
+  function setState(next          ) {
+    state = next
+    if (!state.playing) stop()
+    else if (timer === undefined) {
+      timer = win.setInterval(() => setState(tick(state, TICK_MS / 1000, model.duration)), TICK_MS)
+    }
+    paint()
+  }
+
+  /** Not the disabled attribute: that would drop the keyboard focus of the button just pressed. */
+  const available = (button                   , usable         ) => {
+    if (usable) button.removeAttribute('aria-disabled')
+    else button.setAttribute('aria-disabled', 'true')
+  }
+
+  const owlOf = (agent               )          => model.owls.find((owl) => owl.agent === agent)
+  const owlName = (owl         ) => h('span', { class: 'argr-owlname' }, shape(owl.shape), owl.name, owl.number !== null && h('small', {}, owl.number))
+  const owlLabel = (owl         ) => (owl.number ? `${owl.name} ${owl.number}` : owl.name)
+
+  function findingButton(finding             , context        )                    {
+    const button = h('button', { type: 'button', class: 'argr-finding', 'aria-haspopup': 'dialog', 'data-finding': finding.key, 'data-context': context },
+      h('span', {}, finding.title),
+      h('span', { class: 'argr-meta' },
+        `Impact ${finding.impact ?? 'not stated'} · confidence ${finding.confidence ?? 'not stated'} · ${plural(finding.evidence.length, 'evidence record')}`),
+      !finding.inReplay && h('span', { class: 'argr-meta argr-flag' }, 'Not in the replay timeline'),
+    )
+    return button
+  }
+
+  function problemsBlock()        {
+    if (model.problems.length === 0) return null
+    return h('section', { class: 'argr-problems', 'aria-labelledby': `${prefix}-problems` },
+      h('h3', { id: `${prefix}-problems` }, `Problems in these records (${model.problems.length + model.problemsNotListed})`),
+      h('p', {}, 'Parts of this replay may be missing or wrong. Check the report itself before relying on it.'),
+      h('ul', {}, model.problems.map((p) => h('li', { 'data-problem': p.code }, `${p.level === 'error' ? 'Error' : 'Warning'}: ${p.message}`))),
+      model.problemsNotListed > 0 && h('p', {}, problemsNotListed(model.problemsNotListed)),
+    )
+  }
+
+  function header()          {
+    return [
+      h('style', {}, replayStyles),
+      h('h2', { id: `${prefix}-title` }, 'Mission replay'),
+      h('p', { class: 'argr-sim' }, SIMULATION_LABEL),
+      model.readable && h('p', { class: 'argr-muted' },
+        `Mission ${model.missionId ?? 'not recorded'} · ${model.service ?? 'service not recorded'} · coverage ${model.coverage}`),
+    ]
+  }
+
+  function countsBlock()              {
+    const item = (label        , value               , name        ) =>
+      h('li', { 'data-count': name }, h('strong', {}, count(value)), label)
+    return h('ul', { class: 'argr-counts', 'aria-label': 'Counts' },
+      item('Findings', model.counts.findings, 'findings'),
+      item('Not assessed', model.counts.notAssessed, 'not-assessed'),
+      item('Evidence records', model.counts.evidence, 'evidence'),
+      item('OWLs', model.owls.filter((owl) => owl.number !== null).length, 'owls'),
+      item('Replay events', model.counts.events, 'events'),
+    )
+  }
+
+  /** The timeline and the map. Returns the section and the function that follows playback. */
+  function replayBlock()                                               {
+    const { duration, events } = model
+    const times = events.map((event) => event.second)
+    const at = (second        ) => `${duration > 0 ? (second / duration) * 100 : 0}%`
+    const currentEvent = () => events.findLast((event) => event.second !== null && event.second <= state.time)
+    const describe = (event           ) => {
+      const n = event.findings.length + event.unknownFindings.length
+      return `${owlLabel(owlOf(event.agent))}, ${clock(event.second)}, ${event.label ?? 'no label recorded'}, ${plural(n, 'finding')}`
+    }
+
+    const button = (name        , label        , run            ) => {
+      const b = h('button', { type: 'button', 'data-control': name }, label)
+      on(b, 'click', () => {
+        if (b.getAttribute('aria-disabled') === 'true') return
+        run()
+        announce()
+      })
+      return b
+    }
+    const restart = button('restart', 'To start', () => setState(seek(0, duration)))
+    const previous = button('previous', 'Previous event', () => setState(step(state, times, -1)))
+    const playButton = button('play', 'Play', () => setState(state.playing ? { ...state, playing: false } : play(state, duration)))
+    const next = button('next', 'Next event', () => setState(step(state, times, 1)))
+    const all = button('all', 'Show all', () => setState(opened(duration)))
+    const time = h('span', { class: 'argr-time' })
+    const range = h('input', { type: 'range', min: '0', max: String(duration), step: sliderStep(duration), 'aria-label': 'Replay time' })
+    on(range, 'input', () => setState(seek(Number(range.value), duration)))
+    on(range, 'change', () => announce())
+    const live = h('p', { class: 'argr-sr', 'aria-live': 'polite' })
+    const announce = () => {
+      const second = currentEvent()?.second
+      live.textContent = state.playing ? ''
+        : state.time >= duration ? 'Showing the whole mission.'
+          : second === undefined ? 'Before the first event.'
+            : events.filter((event) => event.second === second).map(describe).join('. ')
+    }
+
+    const marks                                             = []
+    const lanes = model.owls.map((owl) => {
+      const head = h('span', { class: 'argr-head', 'aria-hidden': 'true' })
+      const flyer = h('span', { class: 'argr-owl', 'aria-hidden': 'true' }, shape(owl.shape))
+      const own = events.filter((event) => event.agent === owl.agent && event.second !== null)
+      const buttons = own.map((event) => {
+        const mark = h('button', { type: 'button', class: 'argr-mark', 'aria-label': `${describe(event)}. Go to this moment` }, shape(owl.shape))
+        mark.style.left = at(event.second )
+        on(mark, 'click', () => { setState(seek(event.second , duration)); announce() })
+        marks.push({ element: mark, second: event.second  })
+        return mark
+      })
+      const row = h('li', { class: 'argr-lane', 'data-owl': short(owl.agent ?? '') },
+        owlName(owl),
+        h('div', { class: 'argr-track' }, head, flyer, buttons),
+      )
+      return { row, head, flyer, own }
+    })
+
+    const items = events.map((event) => {
+      const owl = owlOf(event.agent)
+      const upcoming = h('span', { class: 'argr-sr' })
+      const li = h('li', { 'data-event': event.key },
+        h('p', {}, h('span', { class: 'argr-time' }, `${clock(event.second)} `), owlName(owl), upcoming),
+        h('p', {}, event.label ?? 'No label recorded'),
+        event.findings.map((finding) => findingButton(finding, 'timeline')),
+        event.unknownFindings.map((id) => h('p', { class: 'argr-flag' }, `Unknown finding ${id}: not in the report`)),
+        event.assessments.map((a) => h('p', { class: a.status === 'assessed' ? 'argr-meta' : 'argr-meta argr-flag' },
+          `${a.status === 'assessed' ? 'Assessed' : a.status === 'not_assessed' ? 'Not assessed' : 'Status unknown'}: ${a.check}`)),
+        event.unknownAssessments.map((id) => h('p', { class: 'argr-flag' }, `Unknown check ${id}: not in the report`)),
+      )
+      return { li, event, upcoming }
+    })
+
+    const update = () => {
+      const still = reduced()
+      const shown = currentEvent()?.second
+      playButton.textContent = state.playing ? 'Pause' : 'Play'
+      available(playButton, duration > 0)
+      available(restart, duration > 0)
+      available(all, duration > 0 && (state.time < duration || state.playing))
+      available(previous, times.some((t) => t !== null && t < state.time))
+      available(next, times.some((t) => t !== null && t > state.time))
+      if (still && doc.activeElement === playButton) {
+        const usable = [next, previous, restart].find((b) => b.getAttribute('aria-disabled') !== 'true')
+        ;(usable ?? root).focus()
+      }
+      playButton.hidden = still
+      range.value = String(sliderValue(state.time, duration))
+      range.disabled = duration === 0
+      range.setAttribute('aria-valuetext', `${clock(state.time)} of ${clock(duration)}`)
+      time.textContent = `${clock(state.time)} / ${clock(duration)}`
+      for (const lane of lanes) {
+        lane.head.style.left = at(state.time)
+        const last = lane.own.findLast((event) => event.second  <= state.time)
+        lane.flyer.style.left = at(last?.second ?? 0)
+      }
+      for (const mark of marks) mark.element.classList.toggle('argr-upcoming', !revealed(mark.second, state.time))
+      for (const item of items) {
+        const later = !revealed(item.event.second, state.time)
+        item.li.classList.toggle('argr-upcoming', later)
+        item.li.classList.toggle('argr-current', item.event.second === shown && state.time < duration)
+        item.upcoming.textContent = later ? ' (not reached yet)' : ''
+      }
+      if (state.playing) live.textContent = ''
+    }
+
+    const section = h('section', { 'aria-labelledby': `${prefix}-replay` },
+      h('h3', { id: `${prefix}-replay` }, 'Replay'),
+      events.length === 0
+        ? h('p', {}, 'There are no replay events to show.')
+        : h('div', {},
+          h('div', { class: 'argr-controls', role: 'group', 'aria-label': 'Playback' }, restart, previous, playButton, next, all, time),
+          range, live,
+          h('ul', { class: 'argr-map', 'aria-label': 'Timeline by OWL' }, lanes.map((lane) => lane.row)),
+          h('h4', { class: 'argr-owlblock' }, 'Events'),
+          h('ol', { class: 'argr-events' }, items.map((item) => item.li)),
+        ),
+      model.counts.events !== null && model.missingFromReplay.length > 0 && missingBlock(),
+    )
+    return { section, update }
+  }
+
+  function missingBlock()              {
+    return h('div', { class: 'argr-missing' },
+      h('h4', { class: 'argr-flag argr-owlblock' }, `In the report, not in the replay (${model.missingFromReplay.length})`),
+      model.missingFromReplay.map((finding) => findingButton(finding, 'missing')),
+    )
+  }
+
+  function findingsBlock()              {
+    return h('section', { 'aria-labelledby': `${prefix}-findings` },
+      h('h3', { id: `${prefix}-findings` }, `Findings by OWL (${count(model.counts.findings)})`),
+      model.findings.length === 0 && h('p', {}, model.counts.findings === null
+        ? 'The findings could not be read.'
+        : 'No findings were recorded. That only covers the checks listed in this report.'),
+      model.owls.map((owl) => h('div', { class: 'argr-owlblock', 'data-group': short(owl.agent ?? '') },
+        h('h4', {}, owlName(owl), ` ${plural(owl.findings.length, 'finding')}`),
+        owl.scope !== null && h('p', { class: 'argr-muted' },
+          `${owl.scope} · version ${owl.version ?? 'not recorded'} · run ${owl.status ?? 'status not recorded'}`),
+        owl.findings.map((finding) => findingButton(finding, 'owl')),
+      )),
+    )
+  }
+
+  function listBlock(name        , title        , lines         , none        , note         )              {
+    return h('section', { 'aria-labelledby': `${prefix}-${name}`, 'data-section': name },
+      h('h3', { id: `${prefix}-${name}` }, title),
+      note !== undefined && h('p', { class: 'argr-muted' }, note),
+      lines.length === 0 ? h('p', {}, none) : h('ul', {}, lines.map((line) => h('li', {}, line))),
+    )
+  }
+
+  function summaryBlocks()          {
+    const name = (agent               ) => (model.owls.some((o) => o.agent === agent) ? owlLabel(owlOf(agent)) : 'No agent recorded')
+    return [
+      listBlock('not-assessed', `Not assessed (${count(model.counts.notAssessed)})`,
+        model.notAssessed.map((a) => `${name(a.agent)}: ${a.check}. ${a.reason ?? 'No reason recorded.'}`),
+        model.counts.notAssessed === null ? 'The report does not list its checks.' : 'No listed check is marked as not assessed.'),
+      listBlock('questions', `Open questions (${model.openQuestions.length})`,
+        model.openQuestions.map((q) => `${name(q.agent)}: ${q.text}`),
+        'The records hold no recommended action or unmade check.',
+        'The records have no separate question field. These are their recommended actions and unmade checks.'),
+      h('section', { 'aria-labelledby': `${prefix}-coverage`, 'data-section': 'coverage' },
+        h('h3', { id: `${prefix}-coverage` }, `Coverage: ${model.coverage}`),
+        h('p', {}, model.coverageNote),
+        model.releases.map((r) => h('p', { class: 'argr-meta' },
+          `${r.side} release ${r.release ?? 'not recorded'} · SHA-256 ${r.digest ?? 'not recorded'}`)),
+      ),
+      model.scenarios.length > 0 && listBlock('scenarios', `Scenarios (${model.scenarios.length})`,
+        debrief(model).find((s) => s.heading === 'Scenarios') .lines, ''),
+      h('details', { class: 'argr-debrief', open: '' },
+        h('summary', {}, 'Plain text debrief'),
+        debrief(model).map((section) => [h('h4', {}, section.heading), section.lines.map((line) => h('p', {}, line))]),
+      ),
+    ]
+  }
+
+  function dialogBlock()                                                   {
+    const title = h('h3', { id: `${prefix}-dialog-title` })
+    const close = h('button', { type: 'button', 'data-control': 'close' }, 'Close')
+    const body = h('div', { class: 'argr-dialogbody', tabindex: '0', role: 'group', 'aria-label': 'Finding details' })
+    const dialog = h('dialog', { 'aria-labelledby': `${prefix}-dialog-title`, 'aria-modal': 'true' },
+      h('div', { class: 'argr-dialoghead' }, title, close), body)
+
+    const closed = () => {
+      if (openKey === null) return
+      const back = opener?.isConnected ? opener : root.querySelector             (`[data-finding="${openKey}"]`)
+      openKey = null
+      opener = null
+      ;(back ?? root).focus()
+    }
+    const shut = () => {
+      if (typeof dialog.close === 'function' && dialog.open) dialog.close()
+      dialog.removeAttribute('open')
+      closed()
+    }
+    on(close, 'click', () => shut())
+    on(dialog, 'cancel', (event) => { event.preventDefault(); shut() })
+    on(dialog, 'close', () => { if (!dialog.open) closed() })
+    // A drag that starts or ends inside also sends its click to the dialog element itself.
+    let outside = false
+    on(dialog, 'pointerdown', (event) => { outside = event.target === dialog })
+    on(dialog, 'pointerup', (event) => { outside &&= event.target === dialog })
+    on(dialog, 'click', (event) => {
+      if (outside && event.target === dialog) shut()
+      outside = false
+    })
+    on(dialog, 'keydown', (event) => {
+      const { key, shiftKey } = event
+      if (key === 'Escape') { event.preventDefault(); shut() }
+      if (key !== 'Tab') return
+      // Focus stays in the dialog, also where showModal is not available.
+      const stops = [close, body]
+      const index = stops.indexOf(doc.activeElement                     )
+      event.preventDefault()
+      stops[(index + (shiftKey ? -1 : 1) + stops.length) % stops.length] .focus()
+    })
+
+    on(root, 'click', (event) => {
+      const button = (event.target           ).closest?.             ('[data-finding]')
+      if (!button) return
+      const finding = model.findings.find((f) => f.key === button.dataset['finding'])
+      if (!finding) return
+      if (state.playing) setState({ ...state, playing: false })
+      const owl = model.owls.find((o) => o.agent === finding.agent)
+      title.textContent = finding.title
+      const row = (label        , value       ) => [h('dt', {}, label), h('dd', {}, value)]
+      body.replaceChildren(
+        h('dl', {},
+          ...row('Agent', owlName(owl)),
+          ...row('Impact', finding.impact ?? NOT_STATED),
+          ...row('Confidence', finding.confidence ?? NOT_STATED),
+          ...row('Detail', finding.detail ?? NOT_STATED),
+          ...row('Recommendation', finding.recommendation ?? NOT_STATED),
+          ...row('Finding id', finding.id === null ? NOT_STATED : short(finding.id)),
+          ...row('Replay', finding.inReplay ? clock(finding.second) : 'Not in the replay timeline'),
+        ),
+        h('h4', { class: 'argr-owlblock' }, `Evidence (${finding.evidence.length})`),
+        h('p', { class: 'argr-flag' }, finding.evidence.length === 0 ? 'This finding refers to no evidence.' : ''),
+        h('ul', {}, finding.evidence.map((item) => h('li', { class: 'argr-evidence', 'data-evidence': item.id },
+          item.missing
+            ? h('p', { class: 'argr-flag' }, evidenceLine(item))
+            : h('dl', { class: 'argr-mono' },
+              ...row('File', item.fullPath ?? NOT_STATED),
+              ...row('Release', item.release ?? NOT_STATED),
+              item.pointer !== null ? h('dt', {}, 'Location') : null,
+              item.pointer !== null ? h('dd', {}, item.pointer === '' ? 'Whole value' : item.pointer) : null,
+              item.excerpt !== null ? h('dt', {}, 'Excerpt') : null,
+              item.excerpt !== null ? h('dd', {}, item.excerpt === '' ? 'Empty' : item.excerpt) : null,
+            ),
+        ))),
+      )
+      opener = button
+      openKey = finding.key
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') dialog.showModal()
+        else dialog.setAttribute('open', '')
+      }
+      body.scrollTop = 0
+      close.focus()
+      // Last, so the host may move focus or destroy the replay from the callback.
+      if (finding.id !== null) current.onSelectFinding?.(finding.id)
+    })
+    return { dialog, close: shut }
+  }
+
+  function build()                                                           {
+    if (!model.readable) return { parts: [header(), problemsBlock()], paint: () => {}, close: () => {} }
+    const replay = replayBlock()
+    const dialog = dialogBlock()
+    return {
+      parts: [
+        header(), problemsBlock(), countsBlock(),
+        model.empty && h('p', { class: 'argr-flag' }, 'This mission is empty: it records no findings and no replay events.'),
+        replay.section, findingsBlock(), summaryBlocks(), dialog.dialog,
+      ],
+      paint: replay.update,
+      close: dialog.close,
+    }
+  }
+
+  function show() {
+    listeners.abort()
+    listeners = new AbortController()
+    openKey = null
+    opener = null
+    const view = build()
+    root.replaceChildren()
+    fill(root, view.parts)
+    paint = view.paint
+    closeDialog = view.close
+    root.classList.toggle('argr-still', reduced())
+    paint()
+  }
+
+  /** Shows the records, or says that they cannot be shown. Never leaves an empty or older page. */
+  function render() {
+    const held = root.contains(doc.activeElement)
+    try {
+      show()
+    } catch {
+      stop()
+      model = unreadableModel([{
+        code: 'render-failed', level: 'error',
+        message: 'These records could not be displayed, possibly because they are too large. Nothing from them is shown.',
+      }])
+      state = opened(0)
+      show()
+    }
+    if (held) root.focus()
+  }
+
+  const motionChanged = () => {
+    if (destroyed) return
+    root.classList.toggle('argr-still', reduced())
+    if (reduced() && state.playing) setState({ ...state, playing: false })
+    else paint()
+  }
+  motion?.addEventListener?.('change', motionChanged)
+
+  render()
+  element.append(root)
+
+  return {
+    update(next) {
+      if (destroyed) return
+      current = { ...current, ...next }
+      if ('report' in next || 'replay' in next) {
+        const rebuilt = buildModel(current.report, current.replay)
+        // The same records keep the reader's place.
+        if (!sameModel(rebuilt, model)) {
+          closeDialog()
+          model = rebuilt
+          stop()
+          state = opened(model.duration)
+          render()
+        }
+      }
+      if ('reducedMotion' in next) motionChanged()
+    },
+    destroy() {
+      if (destroyed) return
+      destroyed = true
+      stop()
+      closeDialog()
+      listeners.abort()
+      motion?.removeEventListener?.('change', motionChanged)
+      root.remove()
+    },
+  }
+}
+
+return { mountReplay }
+})()
+const samples = JSON.parse(document.getElementById('data').textContent)
+const select = document.getElementById('sample')
+const selected = document.getElementById('selected')
+const status = document.getElementById('file-status')
+for (const name of Object.keys(samples)) select.append(Object.assign(document.createElement('option'), { value: name, textContent: name }))
+select.selectedIndex = 0
+let records = samples[select.value]
+const replay = modules.mount.mountReplay(document.getElementById('host'), {
+  ...records,
+  onSelectFinding: (id) => { selected.textContent = 'onSelectFinding received: ' + id },
+})
+const show = (next) => { records = next; selected.textContent = ''; replay.update(records) }
+const inputs = { report: document.getElementById('report'), replay: document.getElementById('replay') }
+/** The newest choice for each file. An older one that finishes later is dropped. */
+const turn = { report: 0, replay: 0 }
+/** Names of the chosen files that are on screen. */
+let chosen = {}
+select.addEventListener('change', () => {
+  for (const key in inputs) { turn[key]++; inputs[key].value = '' }
+  chosen = {}
+  status.textContent = ''
+  show(samples[select.value])
+})
+for (const key in inputs) {
+  inputs[key].addEventListener('change', async (event) => {
+    const file = event.target.files[0]
+    if (!file) return
+    const mine = ++turn[key]
+    let parsed
+    try {
+      parsed = JSON.parse(await file.text())
+    } catch {
+      if (mine === turn[key]) status.textContent = file.name + ' is not readable JSON. Nothing was changed.'
+      return
+    }
+    if (mine !== turn[key]) return
+    chosen[key] = file.name
+    // Read records only now: the other file may have arrived in the meantime.
+    show({ ...records, [key]: parsed })
+    status.textContent = 'Showing ' + Object.keys(inputs).filter((k) => chosen[k]).map((k) => chosen[k] + ' as the ' + k).join(' and ') + '.'
+  })
+}
+</script>
+</body>
+</html>

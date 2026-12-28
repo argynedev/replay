@@ -1,0 +1,44 @@
+{
+  "coverage": "partial",
+  "evidence": [
+    {
+      "id": "e1",
+      "path": "interface.json",
+      "release": "head"
+    },
+    {
+      "id": "e2",
+      "path": "dependencies.json",
+      "release": "head"
+    },
+    {
+      "id": "e3",
+      "path": "notes.md",
+      "release": "head"
+    }
+  ],
+  "findings": [
+    {
+      "agent": "CORTEX",
+      "evidence": [
+        "e1",
+        "e3"
+      ],
+      "id": "f1",
+      "title": "Interface change absent from notes"
+    },
+    {
+      "agent": "CORTEX",
+      "evidence": [
+        "e2",
+        "e3"
+      ],
+      "id": "f2",
+      "title": "Dependency change absent from notes"
+    }
+  ],
+  "missionId": "demo-001",
+  "service": "FULL SPECTRUM",
+  "simulation": true,
+  "version": 1
+}

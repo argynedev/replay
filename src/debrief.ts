@@ -1,0 +1,108 @@
+/** The whole mission as plain text, from the same model as the page. */
+import { clock, plural } from './text.ts'
+import type { EvidenceView, FindingView, ReplayModel } from './types.ts'
+
+export interface DebriefSection {
+  heading: string
+  lines: string[]
+}
+
+export const SIMULATION_LABEL = 'SIMULATION: local simulated result. Not a safety certification or a professional audit.'
+
+export const NOT_STATED = 'Not stated in the report'
+
+export function evidenceLine(item: FindingView['evidence'][number]): string {
+  if (item.missing) return `${item.id}: referenced, but not in the report`
+  const where = item.pointer === null ? '' : item.pointer === '' ? ', whole value' : `, at ${item.pointer}`
+  const excerpt = item.excerpt === null ? '' : item.excerpt === '' ? '. Excerpt: empty' : `. Excerpt: ${item.excerpt}`
+  return `${item.path ?? 'file not recorded'} in release ${item.release ?? 'not recorded'}${where}${excerpt}`
+}
+
+/** A record longer than this is written out once and named after that. */
+const REPEATABLE = 200
+
+export function problemsNotListed(n: number): string {
+  return `${plural(n, 'more problem is', 'more problems are')} not listed.`
+}
+
+export function count(value: number | null): string {
+  return value === null ? 'Not listed' : String(value)
+}
+
+export function debrief(model: ReplayModel): DebriefSection[] {
+  const sections: DebriefSection[] = []
+  const add = (heading: string, lines: string[]) => { sections.push({ heading, lines }) }
+  const owlName = (agent: string | null) => {
+    const owl = model.owls.find((entry) => entry.agent === agent)
+    return !owl ? 'No agent recorded' : owl.number ? `${owl.name} (${owl.number})` : owl.name
+  }
+
+  if (model.problems.length > 0) {
+    const rest = model.problemsNotListed > 0 ? [problemsNotListed(model.problemsNotListed)] : []
+    add('Problems in these records', [...model.problems.map((p) => p.message), ...rest])
+  }
+  if (!model.readable) return sections
+
+  add('Mission', [
+    SIMULATION_LABEL,
+    `Mission ${model.missionId ?? 'not recorded'}, service ${model.service ?? 'not recorded'}.`,
+    `Findings: ${count(model.counts.findings)}. Not assessed: ${count(model.counts.notAssessed)}. Evidence records: ${count(model.counts.evidence)}.`,
+    ...model.releases.map((r) => `${r.side} release ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),
+  ])
+  add('Coverage', [`Coverage: ${model.coverage}. ${model.coverageNote}`])
+
+  add('Timeline', model.events.length === 0 ? ['No replay events.'] : model.events.map((event) => {
+    const parts = [
+      ...event.findings.map((f) => f.title),
+      ...event.unknownFindings.map((id) => `unknown finding ${id}`),
+    ]
+    const label = event.label ? `${event.label}. ` : ''
+    const found = parts.length === 0 ? 'No finding.' : `${plural(parts.length, 'finding')}: ${parts.join('; ')}.`
+    return `${clock(event.second)} ${owlName(event.agent)}. ${label}${found}`
+  }))
+
+  const written = new Set<EvidenceView>()
+  const cite = (item: EvidenceView) => {
+    const line = evidenceLine(item)
+    if (line.length <= REPEATABLE) return line
+    if (written.has(item)) return `${item.id}, written out above`
+    written.add(item)
+    return line
+  }
+
+  for (const owl of model.owls) {
+    const lines: string[] = []
+    if (owl.scope) lines.push(`Scope: ${owl.scope}${owl.version ? ` (version ${owl.version})` : ''}. Run ${owl.status ?? 'status not recorded'}.`)
+    if (owl.findings.length === 0) lines.push('No findings recorded.')
+    for (const f of owl.findings) {
+      lines.push(`${f.title}. Impact: ${f.impact ?? NOT_STATED}. Confidence: ${f.confidence ?? NOT_STATED}.`)
+      if (!f.inReplay) lines.push('  Not in the replay timeline.')
+      lines.push(`  Detail: ${f.detail ?? NOT_STATED}`)
+      lines.push(`  Recommendation: ${f.recommendation ?? NOT_STATED}`)
+      for (const item of f.evidence) lines.push(`  Evidence: ${cite(item)}`)
+    }
+    add(owlName(owl.agent), lines)
+  }
+
+  add('Not assessed', model.notAssessed.length > 0
+    ? model.notAssessed.map((a) => `${owlName(a.agent)}: ${a.check}. ${a.reason ?? 'No reason recorded.'}`)
+    : [model.counts.notAssessed === null ? 'The report does not list its checks.' : 'No listed check is marked as not assessed.'])
+
+  add('Open questions', model.openQuestions.length > 0
+    ? model.openQuestions.map((q) => `${owlName(q.agent)}: ${q.text}`)
+    : ['The records hold no recommended action or unmade check.'])
+
+  if (model.scenarios.length > 0) {
+    const outcome = (value: boolean | null) => (value === null ? 'not recorded' : value ? 'allowed' : 'refused')
+    add('Scenarios', model.scenarios.map((s) => {
+      const result = !model.scenariosCompared ? 'Supplied, not compared'
+        : s.expected === null || s.observed === null ? 'Not comparable' : s.expected === s.observed ? 'As expected' : 'MISMATCH'
+      return `${s.role}, ${s.action}: expected ${outcome(s.expected)}, observed ${outcome(s.observed)}. ${result}.`
+    }))
+  }
+  return sections
+}
+
+export function debriefText(model: ReplayModel): string {
+  return debrief(model).map((s) => `${s.heading}\n${s.lines.join('\n')}`).join('\n\n') + '\n'
+}
