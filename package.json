@@ -2,6 +2,7 @@
   "name": "@argyne/replay",
   "version": "1.0.0",
   "description": "Portable ARGYNE mission replay renderer: event timeline, accessible debrief and finding dialog. Local and simulated.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {

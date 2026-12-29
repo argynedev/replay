@@ -140,4 +140,4 @@ All six are the same mint blip. Only the number and callsign tell them apart, so
 
 ## Before publishing
 
-Private and unpublished. Node does not run TypeScript from inside `node_modules`, so a registry release needs a JavaScript build. A licence has not been chosen.
+This package is not on npm yet. Node does not run TypeScript from inside `node_modules`, so a registry release needs a JavaScript build. MIT licence, see [LICENSE](LICENSE).
