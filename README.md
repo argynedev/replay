@@ -52,7 +52,9 @@ The package ships TypeScript sources. Vite handles them through a `file:` depend
 
 Styles are added as a `<style>` element inside the mounted element, scoped under `.argr`. A content security policy therefore has to allow inline styles (`style-src 'unsafe-inline'`).
 
-Also exported: `buildModel(report, replay)`, `debrief(model)`, `debriefText(model)`, `simulationLabel(report.simulation)`, `SIMULATION_LABEL`, `LIVE_LABEL` and `replayStyles`.
+Also exported: `buildModel(report, replay)`, `debrief(model)`, `debriefText(model)`, `simulationLabel(report.simulation, report.version === 2)`, `SIMULATION_LABEL`, `LIVE_LABEL`, `CONTRACT_LABEL` and `replayStyles`.
+
+A report of version 2 is about one contract. It has one entry in `releases`, with the side `Contract`, its evidence says "read from", and nothing speaks of a base, a head or a comparison. `model.contract` is true for it.
 
 ## Console
 

@@ -1,4 +1,4 @@
-import { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, simulationLabel } from './debrief.ts'
+import { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, releaseLabel, simulationLabel } from './debrief.ts'
 import { makeDom, type Child } from './dom.ts'
 import { buildModel, unreadableModel } from './model.ts'
 import { opened, play, revealed, seek, sliderStep, sliderValue, step, tick, type Playback } from './playback.ts'
@@ -103,7 +103,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
     return [
       h('style', {}, replayStyles),
       h('h2', { id: `${prefix}-title` }, 'Mission replay'),
-      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation)),
+      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation, model.contract)),
       model.readable && h('p', { class: 'argr-muted' },
         `Mission ${model.missionId ?? 'not recorded'} · ${model.service ?? 'service not recorded'} · coverage ${model.coverage}`),
     ]
@@ -286,7 +286,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
         h('h3', { id: `${prefix}-coverage` }, `Coverage: ${model.coverage}`),
         h('p', {}, model.coverageNote),
         model.releases.map((r) => h('p', { class: 'argr-meta' },
-          `${r.side} release ${r.release ?? 'not recorded'} · SHA-256 ${r.digest ?? 'not recorded'}`)),
+          `${releaseLabel(r.side)} ${r.release ?? 'not recorded'} · SHA-256 ${r.digest ?? 'not recorded'}`)),
       ),
       model.scenarios.length > 0 && listBlock('scenarios', `Scenarios (${model.scenarios.length})`,
         debrief(model).find((s) => s.heading === 'Scenarios')!.lines, ''),
@@ -364,7 +364,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
             ? h('p', { class: 'argr-flag' }, evidenceLine(item))
             : h('dl', { class: 'argr-mono' },
               ...row('File', item.fullPath ?? NOT_STATED),
-              ...row('Release', item.release ?? NOT_STATED),
+              ...row(model.contract ? `Read from` : 'Release', item.release ?? NOT_STATED),
               item.pointer !== null ? h('dt', {}, 'Location') : null,
               item.pointer !== null ? h('dd', {}, item.pointer === '' ? 'Whole value' : item.pointer) : null,
               item.excerpt !== null ? h('dt', {}, 'Excerpt') : null,
@@ -425,7 +425,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
       model = unreadableModel([{
         code: 'render-failed', level: 'error',
         message: 'These records could not be displayed, possibly because they are too large. Nothing from them is shown.',
-      }], model.simulation)
+      }], model.simulation, model.contract)
       state = opened(0)
       show()
     }

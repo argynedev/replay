@@ -11,16 +11,24 @@ export const SIMULATION_LABEL = 'SIMULATION: local simulated result.'
 /** For a report of real files, which says so with `simulation: false`. */
 export const LIVE_LABEL = 'Fixed rule checks of the files that were supplied.'
 
-/** The label a report is shown under. Only exactly `false` is a real result. */
-export const simulationLabel = (simulation: unknown): string => (simulation === false ? LIVE_LABEL : SIMULATION_LABEL)
+/** The same for a report about one contract, where nobody supplied files. */
+export const CONTRACT_LABEL = 'Fixed rule checks of what is published for one contract address.'
+
+/** The label a report is shown under. Only exactly `false` is a real result. `contract` is true for a report of version 2. */
+export const simulationLabel = (simulation: unknown, contract = false): string =>
+  (simulation !== false ? SIMULATION_LABEL : contract ? CONTRACT_LABEL : LIVE_LABEL)
+
+/** The name of an entry of `releases`. */
+export const releaseLabel = (side: ReplayModel['releases'][number]['side']): string => (side === 'Contract' ? side : `${side} release`)
 
 export const NOT_STATED = 'Not stated in the report'
 
-export function evidenceLine(item: FindingView['evidence'][number]): string {
+export function evidenceLine(item: FindingView['evidence'][number], contract = false): string {
   if (item.missing) return `${item.id}: referenced, but not in the report`
   const where = item.pointer === null ? '' : item.pointer === '' ? ', whole value' : `, at ${item.pointer}`
   const excerpt = item.excerpt === null ? '' : item.excerpt === '' ? '. Excerpt: empty' : `. Excerpt: ${item.excerpt}`
-  return `${item.path ?? 'file not recorded'} in release ${item.release ?? 'not recorded'}${where}${excerpt}`
+  const release = item.release ?? 'not recorded'
+  return `${item.path ?? 'file not recorded'}${contract ? `, read from ${release}` : ` in release ${release}`}${where}${excerpt}`
 }
 
 /** A record longer than this is written out once and named after that. */
@@ -49,10 +57,10 @@ export function debrief(model: ReplayModel): DebriefSection[] {
   if (!model.readable) return sections
 
   add('Mission', [
-    simulationLabel(model.simulation),
+    simulationLabel(model.simulation, model.contract),
     `Mission ${model.missionId ?? 'not recorded'}, service ${model.service ?? 'not recorded'}.`,
     `Findings: ${count(model.counts.findings)}. Not assessed: ${count(model.counts.notAssessed)}. Evidence records: ${count(model.counts.evidence)}.`,
-    ...model.releases.map((r) => `${r.side} release ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),
+    ...model.releases.map((r) => `${releaseLabel(r.side)} ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),
   ])
   add('Coverage', [`Coverage: ${model.coverage}. ${model.coverageNote}`])
 
@@ -68,7 +76,7 @@ export function debrief(model: ReplayModel): DebriefSection[] {
 
   const written = new Set<EvidenceView>()
   const cite = (item: EvidenceView) => {
-    const line = evidenceLine(item)
+    const line = evidenceLine(item, model.contract)
     if (line.length <= REPEATABLE) return line
     if (written.has(item)) return `${item.id}, written out above`
     written.add(item)

@@ -139,9 +139,9 @@ const anyText = (record      , key        )                => {
 }
 
 /** A model with nothing to show but its problems. */
-function unreadableModel(problems           , simulation = true)              {
+function unreadableModel(problems           , simulation = true, contract = false)              {
   return {
-    simulation, readable: false, empty: false, missionId: null, service: null,
+    simulation, contract, readable: false, empty: false, missionId: null, service: null,
     coverage: 'unknown', coverageNote: 'No report could be read, so coverage is unknown.',
     problemsNotListed: 0,
     releases: [], findings: [], owls: [], events: [], notAssessed: [], missingFromReplay: [], openQuestions: [],
@@ -158,6 +158,15 @@ function simulationOf(report         )          {
   }
 }
 
+/** Version 2 is about one contract. */
+function contractOf(report         )          {
+  try {
+    return isObject(report) && own(report, 'version') === 2
+  } catch {
+    return false
+  }
+}
+
 /** An agent in a sentence: with its number, if it is one of the squadron. */
 function named(agent               )         {
   const owl = SQUADRON.find((entry) => entry.callsign === agent)
@@ -168,7 +177,7 @@ function buildModel(report         , replay         )              {
   try {
     return build(report, replay)
   } catch {
-    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report))
+    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report), contractOf(report))
   }
 }
 
@@ -214,7 +223,9 @@ function build(report         , replay         )              {
     return []
   })
 
-  if (own(report, 'version') !== 1) error('version', 'The report does not say it is version 1. It is read as version 1.')
+  // Anything but version 2 is read as a comparison of two releases.
+  const contract = contractOf(report)
+  if (!contract && own(report, 'version') !== 1) error('version', 'The report does not say it is version 1 or 2. It is read as version 1.')
   const simulation = simulationOf(report)
   if (simulation && own(report, 'simulation') !== true) warn('simulation', 'The report does not mark itself as simulated.')
   const missionId = name(report, 'missionId')
@@ -456,10 +467,11 @@ function build(report         , replay         )              {
 
   // Releases and scenarios
   const releaseRecord = own(report, 'releases')
-  const releases                          = !isObject(releaseRecord) ? [] : (['base', 'head']         ).map((key) => {
+  if (contract && isObject(releaseRecord) && Object.hasOwn(releaseRecord, 'base')) error('version', 'The report is about one contract, but it names a second release. Only the contract is shown.')
+  const releases                          = !isObject(releaseRecord) ? [] : (contract ? ['head']          : ['base', 'head']         ).map((key) => {
     const side = own(releaseRecord, key)
     const record = isObject(side) ? side : {}
-    return { side: key === 'base' ? 'Base' : 'Head', release: name(record, 'release', shortPath), digest: name(record, 'digest') }
+    return { side: contract ? 'Contract' : key === 'base' ? 'Base' : 'Head', release: name(record, 'release', shortPath), digest: name(record, 'digest') }
   })
   const flag = (record      , key        ) => {
     const value = own(record, key)
@@ -482,6 +494,7 @@ function build(report         , replay         )              {
   const last = events.reduce((max, event) => Math.max(max, event.second ?? 0), 0)
   return {
     simulation,
+    contract,
     readable: true,
     empty: findingList !== null && findings.length === 0 && events.length === 0,
     missionId, service, coverage, coverageNote, releases, findings, owls, events, notAssessed, missingFromReplay,
@@ -516,16 +529,24 @@ const SIMULATION_LABEL = 'SIMULATION: local simulated result.'
 /** For a report of real files, which says so with `simulation: false`. */
 const LIVE_LABEL = 'Fixed rule checks of the files that were supplied.'
 
-/** The label a report is shown under. Only exactly `false` is a real result. */
-const simulationLabel = (simulation         )         => (simulation === false ? LIVE_LABEL : SIMULATION_LABEL)
+/** The same for a report about one contract, where nobody supplied files. */
+const CONTRACT_LABEL = 'Fixed rule checks of what is published for one contract address.'
+
+/** The label a report is shown under. Only exactly `false` is a real result. `contract` is true for a report of version 2. */
+const simulationLabel = (simulation         , contract = false)         =>
+  (simulation !== false ? SIMULATION_LABEL : contract ? CONTRACT_LABEL : LIVE_LABEL)
+
+/** The name of an entry of `releases`. */
+const releaseLabel = (side                                         )         => (side === 'Contract' ? side : `${side} release`)
 
 const NOT_STATED = 'Not stated in the report'
 
-function evidenceLine(item                                 )         {
+function evidenceLine(item                                 , contract = false)         {
   if (item.missing) return `${item.id}: referenced, but not in the report`
   const where = item.pointer === null ? '' : item.pointer === '' ? ', whole value' : `, at ${item.pointer}`
   const excerpt = item.excerpt === null ? '' : item.excerpt === '' ? '. Excerpt: empty' : `. Excerpt: ${item.excerpt}`
-  return `${item.path ?? 'file not recorded'} in release ${item.release ?? 'not recorded'}${where}${excerpt}`
+  const release = item.release ?? 'not recorded'
+  return `${item.path ?? 'file not recorded'}${contract ? `, read from ${release}` : ` in release ${release}`}${where}${excerpt}`
 }
 
 /** A record longer than this is written out once and named after that. */
@@ -554,10 +575,10 @@ function debrief(model             )                   {
   if (!model.readable) return sections
 
   add('Mission', [
-    simulationLabel(model.simulation),
+    simulationLabel(model.simulation, model.contract),
     `Mission ${model.missionId ?? 'not recorded'}, service ${model.service ?? 'not recorded'}.`,
     `Findings: ${count(model.counts.findings)}. Not assessed: ${count(model.counts.notAssessed)}. Evidence records: ${count(model.counts.evidence)}.`,
-    ...model.releases.map((r) => `${r.side} release ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),
+    ...model.releases.map((r) => `${releaseLabel(r.side)} ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),
   ])
   add('Coverage', [`Coverage: ${model.coverage}. ${model.coverageNote}`])
 
@@ -573,7 +594,7 @@ function debrief(model             )                   {
 
   const written = new Set              ()
   const cite = (item              ) => {
-    const line = evidenceLine(item)
+    const line = evidenceLine(item, model.contract)
     if (line.length <= REPEATABLE) return line
     if (written.has(item)) return `${item.id}, written out above`
     written.add(item)
@@ -617,7 +638,7 @@ function debriefText(model             )         {
   return debrief(model).map((s) => `${s.heading}\n${s.lines.join('\n')}`).join('\n\n') + '\n'
 }
 
-return { SIMULATION_LABEL, LIVE_LABEL, simulationLabel, NOT_STATED, evidenceLine, problemsNotListed, count, debrief, debriefText }
+return { SIMULATION_LABEL, LIVE_LABEL, CONTRACT_LABEL, simulationLabel, releaseLabel, NOT_STATED, evidenceLine, problemsNotListed, count, debrief, debriefText }
 })()
 modules.playback = (() => {
 /** Timeline position as plain values. The page owns the timer. */
@@ -790,7 +811,7 @@ function makeDom(doc          ) {
 return { makeDom }
 })()
 modules.mount = (() => {
-const { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, simulationLabel } = modules.debrief
+const { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, releaseLabel, simulationLabel } = modules.debrief
 const { makeDom,            } = modules.dom
 const { buildModel, unreadableModel } = modules.model
 const { opened, play, revealed, seek, sliderStep, sliderValue, step, tick,               } = modules.playback
@@ -895,7 +916,7 @@ function mountReplay(element         , options              )               {
     return [
       h('style', {}, replayStyles),
       h('h2', { id: `${prefix}-title` }, 'Mission replay'),
-      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation)),
+      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation, model.contract)),
       model.readable && h('p', { class: 'argr-muted' },
         `Mission ${model.missionId ?? 'not recorded'} · ${model.service ?? 'service not recorded'} · coverage ${model.coverage}`),
     ]
@@ -1078,7 +1099,7 @@ function mountReplay(element         , options              )               {
         h('h3', { id: `${prefix}-coverage` }, `Coverage: ${model.coverage}`),
         h('p', {}, model.coverageNote),
         model.releases.map((r) => h('p', { class: 'argr-meta' },
-          `${r.side} release ${r.release ?? 'not recorded'} · SHA-256 ${r.digest ?? 'not recorded'}`)),
+          `${releaseLabel(r.side)} ${r.release ?? 'not recorded'} · SHA-256 ${r.digest ?? 'not recorded'}`)),
       ),
       model.scenarios.length > 0 && listBlock('scenarios', `Scenarios (${model.scenarios.length})`,
         debrief(model).find((s) => s.heading === 'Scenarios') .lines, ''),
@@ -1156,7 +1177,7 @@ function mountReplay(element         , options              )               {
             ? h('p', { class: 'argr-flag' }, evidenceLine(item))
             : h('dl', { class: 'argr-mono' },
               ...row('File', item.fullPath ?? NOT_STATED),
-              ...row('Release', item.release ?? NOT_STATED),
+              ...row(model.contract ? `Read from` : 'Release', item.release ?? NOT_STATED),
               item.pointer !== null ? h('dt', {}, 'Location') : null,
               item.pointer !== null ? h('dd', {}, item.pointer === '' ? 'Whole value' : item.pointer) : null,
               item.excerpt !== null ? h('dt', {}, 'Excerpt') : null,
@@ -1217,7 +1238,7 @@ function mountReplay(element         , options              )               {
       model = unreadableModel([{
         code: 'render-failed', level: 'error',
         message: 'These records could not be displayed, possibly because they are too large. Nothing from them is shown.',
-      }], model.simulation)
+      }], model.simulation, model.contract)
       state = opened(0)
       show()
     }

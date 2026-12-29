@@ -106,7 +106,9 @@ export interface ReplayModel {
   service: string | null
   coverage: 'complete' | 'partial' | 'unknown'
   coverageNote: string
-  releases: { side: 'Base' | 'Head'; release: string | null; digest: string | null }[]
+  /** True for a report of version 2, which is about one contract. It has one release and compares nothing. */
+  contract: boolean
+  releases: { side: 'Base' | 'Head' | 'Contract'; release: string | null; digest: string | null }[]
   findings: FindingView[]
   owls: OwlView[]
   events: EventView[]

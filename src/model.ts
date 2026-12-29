@@ -38,9 +38,9 @@ const anyText = (record: Json, key: string): string | null => {
 }
 
 /** A model with nothing to show but its problems. */
-export function unreadableModel(problems: Problem[], simulation = true): ReplayModel {
+export function unreadableModel(problems: Problem[], simulation = true, contract = false): ReplayModel {
   return {
-    simulation, readable: false, empty: false, missionId: null, service: null,
+    simulation, contract, readable: false, empty: false, missionId: null, service: null,
     coverage: 'unknown', coverageNote: 'No report could be read, so coverage is unknown.',
     problemsNotListed: 0,
     releases: [], findings: [], owls: [], events: [], notAssessed: [], missingFromReplay: [], openQuestions: [],
@@ -57,6 +57,15 @@ function simulationOf(report: unknown): boolean {
   }
 }
 
+/** Version 2 is about one contract. */
+function contractOf(report: unknown): boolean {
+  try {
+    return isObject(report) && own(report, 'version') === 2
+  } catch {
+    return false
+  }
+}
+
 /** An agent in a sentence: with its number, if it is one of the squadron. */
 function named(agent: string | null): string {
   const owl = SQUADRON.find((entry) => entry.callsign === agent)
@@ -67,7 +76,7 @@ export function buildModel(report: unknown, replay: unknown): ReplayModel {
   try {
     return build(report, replay)
   } catch {
-    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report))
+    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report), contractOf(report))
   }
 }
 
@@ -113,7 +122,9 @@ function build(report: unknown, replay: unknown): ReplayModel {
     return []
   })
 
-  if (own(report, 'version') !== 1) error('version', 'The report does not say it is version 1. It is read as version 1.')
+  // Anything but version 2 is read as a comparison of two releases.
+  const contract = contractOf(report)
+  if (!contract && own(report, 'version') !== 1) error('version', 'The report does not say it is version 1 or 2. It is read as version 1.')
   const simulation = simulationOf(report)
   if (simulation && own(report, 'simulation') !== true) warn('simulation', 'The report does not mark itself as simulated.')
   const missionId = name(report, 'missionId')
@@ -355,10 +366,11 @@ function build(report: unknown, replay: unknown): ReplayModel {
 
   // Releases and scenarios
   const releaseRecord = own(report, 'releases')
-  const releases: ReplayModel['releases'] = !isObject(releaseRecord) ? [] : (['base', 'head'] as const).map((key) => {
+  if (contract && isObject(releaseRecord) && Object.hasOwn(releaseRecord, 'base')) error('version', 'The report is about one contract, but it names a second release. Only the contract is shown.')
+  const releases: ReplayModel['releases'] = !isObject(releaseRecord) ? [] : (contract ? ['head'] as const : ['base', 'head'] as const).map((key) => {
     const side = own(releaseRecord, key)
     const record = isObject(side) ? side : {}
-    return { side: key === 'base' ? 'Base' : 'Head', release: name(record, 'release', shortPath), digest: name(record, 'digest') }
+    return { side: contract ? 'Contract' : key === 'base' ? 'Base' : 'Head', release: name(record, 'release', shortPath), digest: name(record, 'digest') }
   })
   const flag = (record: Json, key: string) => {
     const value = own(record, key)
@@ -381,6 +393,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
   const last = events.reduce((max, event) => Math.max(max, event.second ?? 0), 0)
   return {
     simulation,
+    contract,
     readable: true,
     empty: findingList !== null && findings.length === 0 && events.length === 0,
     missionId, service, coverage, coverageNote, releases, findings, owls, events, notAssessed, missingFromReplay,
