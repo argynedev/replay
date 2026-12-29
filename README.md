@@ -2,7 +2,15 @@
 
 A portable renderer for ARGYNE mission replays: a timeline with one lane per OWL, findings grouped by OWL, a finding dialog, and a plain text debrief. Everything shown comes from a v1 report and its replay.
 
-**Everything here is local and simulated.** The example project is fictional. The page always carries a simulation label. A replay is not a safety certification or a professional audit.
+The examples are simulated and the example project is fictional.
+
+The page always carries a label, chosen by the report's `simulation` field:
+
+| `simulation` | Label |
+| --- | --- |
+| exactly `false` | "Fixed rule checks of the files that were supplied." |
+| `true` | The simulation label |
+| missing or anything else | The simulation label, and a warning that the report does not mark itself as simulated |
 
 No runtime dependencies. The public entry uses no Node modules, so a bundler can ship it to a browser as it is.
 
@@ -44,7 +52,7 @@ The package ships TypeScript sources. Vite handles them through a `file:` depend
 
 Styles are added as a `<style>` element inside the mounted element, scoped under `.argr`. A content security policy therefore has to allow inline styles (`style-src 'unsafe-inline'`).
 
-Also exported: `buildModel(report, replay)`, `debrief(model)`, `debriefText(model)`, `SIMULATION_LABEL` and `replayStyles`.
+Also exported: `buildModel(report, replay)`, `debrief(model)`, `debriefText(model)`, `simulationLabel(report.simulation)`, `SIMULATION_LABEL`, `LIVE_LABEL` and `replayStyles`.
 
 ## Console
 
@@ -113,16 +121,16 @@ The v1 records have no question field. The "Open questions" list holds each find
 
 ## OWLs
 
-All six are the same mint green. They are told apart by callsign, number and shape.
+All six are the same mint blip. Only the number and callsign tell them apart, so both are written in every label: lane names, event and finding lists, the debrief and the names read by screen readers. On the timeline the blip stands on its OWL's own lane, beside that label.
 
-| | OWL | Shape |
-| --- | --- | --- |
-| OWL-01 | SENTINEL | triangle |
-| OWL-02 | CORTEX | circle |
-| OWL-03 | ORIGIN | square |
-| OWL-04 | MIRROR | diamond |
-| OWL-05 | NEXUS | pentagon |
-| OWL-06 | DELTA | hexagon |
+| Number | Callsign |
+| --- | --- |
+| OWL-01 | SENTINEL |
+| OWL-02 | CORTEX |
+| OWL-03 | ORIGIN |
+| OWL-04 | MIRROR |
+| OWL-05 | NEXUS |
+| OWL-06 | DELTA |
 
 ## Fixtures
 

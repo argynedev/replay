@@ -1,4 +1,4 @@
-import { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, SIMULATION_LABEL } from './debrief.ts'
+import { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, simulationLabel } from './debrief.ts'
 import { makeDom, type Child } from './dom.ts'
 import { buildModel, unreadableModel } from './model.ts'
 import { opened, play, revealed, seek, sliderStep, sliderValue, step, tick, type Playback } from './playback.ts'
@@ -103,7 +103,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
     return [
       h('style', {}, replayStyles),
       h('h2', { id: `${prefix}-title` }, 'Mission replay'),
-      h('p', { class: 'argr-sim' }, SIMULATION_LABEL),
+      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation)),
       model.readable && h('p', { class: 'argr-muted' },
         `Mission ${model.missionId ?? 'not recorded'} · ${model.service ?? 'service not recorded'} · coverage ${model.coverage}`),
     ]
@@ -425,7 +425,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
       model = unreadableModel([{
         code: 'render-failed', level: 'error',
         message: 'These records could not be displayed, possibly because they are too large. Nothing from them is shown.',
-      }])
+      }], model.simulation)
       state = opened(0)
       show()
     }

@@ -49,7 +49,7 @@ export function viewerHtml(): string {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ARGYNE replay sample viewer (simulated)</title>
+<title>ARGYNE replay sample viewer</title>
 <style>
 html{background:#050912;color:#eaf3f9;color-scheme:dark}
 body{margin:0 auto;max-width:60rem;padding:8px;font:15px/1.5 system-ui,sans-serif}
@@ -59,8 +59,8 @@ select,input{font:inherit;max-width:100%}
 </style>
 </head>
 <body>
-<h1>ARGYNE replay sample viewer · simulated data, fictional project</h1>
-<label>Sample <select id="sample"></select></label>
+<h1>ARGYNE replay sample viewer</h1>
+<label>Sample (simulated, fictional) <select id="sample"></select></label>
 <details>
 <summary>Open your own files (read locally, sent nowhere)</summary>
 <label>report.json <input type="file" id="report" accept=".json,application/json"></label>

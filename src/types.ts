@@ -98,6 +98,8 @@ export interface ScenarioView {
 export interface ReplayModel {
   /** False when there is no report to show at all. */
   readable: boolean
+  /** False only when the report says `simulation: false`. */
+  simulation: boolean
   /** True when the report was read and records no findings and the replay no events. */
   empty: boolean
   missionId: string | null

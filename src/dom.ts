@@ -23,7 +23,7 @@ export function makeDom(doc: Document) {
   }
   function shape(kind: Shape): SVGSVGElement {
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    for (const [name, value] of [['class', 'argr-shape'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['data-shape', kind]] as const) {
+    for (const [name, value] of [['class', 'argr-shape'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['data-shape', kind], ['overflow', 'visible']] as const) {
       svg.setAttribute(name, value)
     }
     const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')

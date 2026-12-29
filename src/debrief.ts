@@ -7,7 +7,12 @@ export interface DebriefSection {
   lines: string[]
 }
 
-export const SIMULATION_LABEL = 'SIMULATION: local simulated result. Not a safety certification or a professional audit.'
+export const SIMULATION_LABEL = 'SIMULATION: local simulated result.'
+/** For a report of real files, which says so with `simulation: false`. */
+export const LIVE_LABEL = 'Fixed rule checks of the files that were supplied.'
+
+/** The label a report is shown under. Only exactly `false` is a real result. */
+export const simulationLabel = (simulation: unknown): string => (simulation === false ? LIVE_LABEL : SIMULATION_LABEL)
 
 export const NOT_STATED = 'Not stated in the report'
 
@@ -44,7 +49,7 @@ export function debrief(model: ReplayModel): DebriefSection[] {
   if (!model.readable) return sections
 
   add('Mission', [
-    SIMULATION_LABEL,
+    simulationLabel(model.simulation),
     `Mission ${model.missionId ?? 'not recorded'}, service ${model.service ?? 'not recorded'}.`,
     `Findings: ${count(model.counts.findings)}. Not assessed: ${count(model.counts.notAssessed)}. Evidence records: ${count(model.counts.evidence)}.`,
     ...model.releases.map((r) => `${r.side} release ${r.release ?? 'not recorded'}, SHA-256 ${r.digest ?? 'not recorded'}.`),

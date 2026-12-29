@@ -41,8 +41,8 @@ test('the seed says that coverage is partial without a list, and counts nothing 
   assert.match(model.coverageNote, /does not list/)
 })
 
-test('each OWL has its own number and shape', () => {
-  assert.equal(new Set(SQUADRON.map((o) => o.shape)).size, 6)
+test('each OWL has its own number and they share one blip', () => {
+  assert.equal(new Set(SQUADRON.map((o) => o.shape)).size, 1)
   assert.deepEqual(SQUADRON.map((o) => o.number), ['OWL-01', 'OWL-02', 'OWL-03', 'OWL-04', 'OWL-05', 'OWL-06'])
 })
 

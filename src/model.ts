@@ -38,9 +38,9 @@ const anyText = (record: Json, key: string): string | null => {
 }
 
 /** A model with nothing to show but its problems. */
-export function unreadableModel(problems: Problem[]): ReplayModel {
+export function unreadableModel(problems: Problem[], simulation = true): ReplayModel {
   return {
-    readable: false, empty: false, missionId: null, service: null,
+    simulation, readable: false, empty: false, missionId: null, service: null,
     coverage: 'unknown', coverageNote: 'No report could be read, so coverage is unknown.',
     problemsNotListed: 0,
     releases: [], findings: [], owls: [], events: [], notAssessed: [], missingFromReplay: [], openQuestions: [],
@@ -48,11 +48,26 @@ export function unreadableModel(problems: Problem[]): ReplayModel {
   }
 }
 
+/** False only for a report that says `simulation: false` itself. */
+function simulationOf(report: unknown): boolean {
+  try {
+    return !(isObject(report) && own(report, 'simulation') === false)
+  } catch {
+    return true
+  }
+}
+
+/** An agent in a sentence: with its number, if it is one of the squadron. */
+function named(agent: string | null): string {
+  const owl = SQUADRON.find((entry) => entry.callsign === agent)
+  return owl ? `${owl.callsign} (${owl.number})` : short(agent ?? 'no agent')
+}
+
 export function buildModel(report: unknown, replay: unknown): ReplayModel {
   try {
     return build(report, replay)
   } catch {
-    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }])
+    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report))
   }
 }
 
@@ -81,7 +96,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
 
   if (!isObject(report)) {
     error('report-missing', 'There is no report record. Nothing can be shown without it.')
-    return unreadableModel(problems)
+    return unreadableModel(problems, simulationOf(report))
   }
 
   /** The list at `key`, or null when the record does not hold one. */
@@ -99,9 +114,8 @@ function build(report: unknown, replay: unknown): ReplayModel {
   })
 
   if (own(report, 'version') !== 1) error('version', 'The report does not say it is version 1. It is read as version 1.')
-  if (own(report, 'simulation') !== true) {
-    warn('simulation', 'The report does not mark itself as simulated. Version 1 only produces simulated results, so treat it as simulated.')
-  }
+  const simulation = simulationOf(report)
+  if (simulation && own(report, 'simulation') !== true) warn('simulation', 'The report does not mark itself as simulated.')
   const missionId = name(report, 'missionId')
   if (missionId === null) error('missing-field', 'The report has no mission id.')
   const service = name(report, 'service')
@@ -247,7 +261,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
       shownFindings.add(id)
       for (const finding of matches) {
         if (finding.agent !== agent) {
-          warn('agent-mismatch', `${which} credits finding "${short(id)}" to ${short(agent ?? 'no agent')}, and the report credits ${short(finding.agent ?? 'no agent')}. The report is followed.`)
+          warn('agent-mismatch', `${which} credits finding "${short(id)}" to ${named(agent)}, and the report credits ${named(finding.agent)}. The report is followed.`)
         }
         finding.inReplay = true
         finding.second = second
@@ -366,6 +380,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
 
   const last = events.reduce((max, event) => Math.max(max, event.second ?? 0), 0)
   return {
+    simulation,
     readable: true,
     empty: findingList !== null && findings.length === 0 && events.length === 0,
     missionId, service, coverage, coverageNote, releases, findings, owls, events, notAssessed, missingFromReplay,
