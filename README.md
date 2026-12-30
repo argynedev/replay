@@ -8,7 +8,7 @@ The page always carries a label, chosen by the report's `simulation` field:
 
 | `simulation` | Label |
 | --- | --- |
-| exactly `false` | "Fixed rule checks of the files that were supplied." |
+| exactly `false` | "Fixed rule checks of the files that were supplied." With a contract beside two versions: "Checks of two versions and of what is published for one contract address." |
 | `true` | The simulation label |
 | missing or anything else | The simulation label, and a warning that the report does not mark itself as simulated |
 

@@ -33,6 +33,8 @@ export interface EvidenceView {
   /** The whole path, for the one place that shows a single record at a time. */
   fullPath: string | null
   release: string | null
+  /** For what FULL SPECTRUM reads of a contract beside two versions: its name, which stands in place of the release. `path` is null if the name says all. */
+  contract: string | null
   pointer: string | null
   excerpt: string | null
 }
@@ -86,6 +88,8 @@ export interface EventView {
   unknownFindings: string[]
   assessments: AssessmentView[]
   unknownAssessments: string[]
+  /** A sentence of its own for an event without a finding. Null where "no finding" says enough. */
+  says: string | null
 }
 
 export interface ScenarioView {
@@ -108,18 +112,27 @@ export interface ReplayModel {
   coverageNote: string
   /** True for a report of version 2, which is about one contract. It has one release and compares nothing. */
   contract: boolean
+  /** True for a report of two versions with the contract made from them. */
+  beside: boolean
+  /** True for a report about a copy of one contract that was tried. `contract` is true as well. */
+  tried: boolean
+  /** Stands where there is no finding. */
+  noFindings: string
   releases: { side: 'Base' | 'Head' | 'Contract'; release: string | null; digest: string | null }[]
   findings: FindingView[]
   owls: OwlView[]
   events: EventView[]
   notAssessed: AssessmentView[]
   missingFromReplay: FindingView[]
+  /** For a trial without the scenarios that were not tried, because `notAssessed` gives each with its reason. */
   openQuestions: { agent: string | null; text: string; findingKey: string | null }[]
   scenarios: ScenarioView[]
   /** False when the report records that it did not compare its scenarios. */
   scenariosCompared: boolean
   /** A count is null when the report does not hold that list, which is different from zero. */
   counts: { findings: number | null; evidence: number | null; notAssessed: number | null; events: number | null }
+  /** The time of the event with the highest finding, or null without one. The replay of a trial opens there. */
+  restAt: number | null
   /** Length of the timeline in seconds. */
   duration: number
   /** At most 100 problems, at least one of each kind that occurred. */

@@ -37,14 +37,16 @@ const anyText = (record: Json, key: string): string | null => {
   return typeof value === 'string' ? visible(value) : null
 }
 
+const NO_FINDINGS = 'No findings were recorded. That only covers the checks listed in this report.'
+
 /** A model with nothing to show but its problems. */
-export function unreadableModel(problems: Problem[], simulation = true, contract = false): ReplayModel {
+export function unreadableModel(problems: Problem[], simulation = true, contract = false, beside = false, tried = false): ReplayModel {
   return {
-    simulation, contract, readable: false, empty: false, missionId: null, service: null,
+    simulation, contract, beside, tried, noFindings: NO_FINDINGS, readable: false, empty: false, missionId: null, service: null,
     coverage: 'unknown', coverageNote: 'No report could be read, so coverage is unknown.',
     problemsNotListed: 0,
     releases: [], findings: [], owls: [], events: [], notAssessed: [], missingFromReplay: [], openQuestions: [],
-    scenarios: [], scenariosCompared: false, counts: { findings: null, evidence: null, notAssessed: null, events: null }, duration: 0, problems,
+    scenarios: [], scenariosCompared: false, counts: { findings: null, evidence: null, notAssessed: null, events: null }, restAt: null, duration: 0, problems,
   }
 }
 
@@ -57,6 +59,21 @@ function simulationOf(report: unknown): boolean {
   }
 }
 
+/** Where FULL SPECTRUM keeps what it reads of a contract, in the newer of the two versions. */
+const CONTRACT_FOLDER = 'contract/'
+/**
+ * The name of that contract, or null. MIRROR writes the address and the time into the first sentence of this check. The
+ * same as contract-part.ts in core, which a page that shows only a replay does not load.
+ */
+function contractBeside(report: Json): string | null {
+  if (own(report, 'service') !== 'FULL SPECTRUM') return null
+  const checks = own(report, 'assessments')
+  const check = Array.isArray(checks) ? checks.find((entry) => isObject(entry) && own(entry, 'id') === 'mirror.published' && own(entry, 'agent') === 'MIRROR') as Json | undefined : undefined
+  const reason = check && own(check, 'reason')
+  const [, address, readAt] = (typeof reason === 'string' && /^Contract (0x[0-9a-fA-F]{40}) on [^\n]{1,80}?, read at (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z)\./.exec(reason)) || []
+  return address === undefined ? null : `Contract ${address.slice(0, 6)}\u2026${address.slice(-4)}, read at ${readAt}`
+}
+
 /** Version 2 is about one contract. */
 function contractOf(report: unknown): boolean {
   try {
@@ -64,6 +81,32 @@ function contractOf(report: unknown): boolean {
   } catch {
     return false
   }
+}
+
+/** PROVING GROUND on one contract tried a copy of it. */
+function triedOf(report: unknown): boolean {
+  try {
+    return contractOf(report) && own(report as Json, 'service') === 'PROVING GROUND'
+  } catch {
+    return false
+  }
+}
+/** The checks of a trial that are scenarios. The reading of the published source is none. */
+const isScenario = ({ id }: AssessmentView): boolean => id !== null && /^(?:sentinel|nexus)\.tried-[a-z-]+$/.test(id)
+/** The same as howManyTried in trial-part.ts in core. */
+function howManyTried(assessments: AssessmentView[]): string {
+  const scenarios = assessments.filter(isScenario), open = scenarios.filter(({ status }) => status !== 'assessed').length
+  return open ? `${open} of ${scenarios.length} scenarios ${open === 1 ? 'was' : 'were'} not tried.` : `All ${scenarios.length} scenarios were tried on the copy.`
+}
+const IMPACTS = ['info', 'low', 'medium', 'high']
+/** The same as nothingFound in trial-part.ts in core, which a page that shows only a replay does not load. */
+function nothingFound(assessments: AssessmentView[]): string {
+  const reason = assessments.find(({ id, agent }) => id === 'nexus.tried-copy' && agent === 'NEXUS')?.reason
+  const [, tries] = /(?:^|\. )(\d{1,3}(?:,\d{3})*) (?:tries were|try was) made on the copy\.$/.exec(reason ?? '') ?? []
+  const scenarios = assessments.filter(isScenario), open = scenarios.filter(({ status }) => status !== 'assessed')
+  if (open.some(({ id }) => /-(?:stop|fee|take|create)$/.test(id!))) return `${open.length} of ${scenarios.length} scenarios could not be tried on the copy, so this result is not complete. Nothing was found in ${!tries || tries === '0' ? 'what was tried' : tries === '1' ? 'the one try that was made' : `the ${tries} tries that were made`}.`
+  return `Nothing was found ${tries && tries !== '0' ? `in ${tries} ${tries === '1' ? 'try' : 'tries'} ` : ''}on the copy.${
+    open.length ? ` ${howManyTried(assessments)}` : ''}`
 }
 
 /** An agent in a sentence: with its number, if it is one of the squadron. */
@@ -76,7 +119,7 @@ export function buildModel(report: unknown, replay: unknown): ReplayModel {
   try {
     return build(report, replay)
   } catch {
-    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report), contractOf(report))
+    return unreadableModel([{ code: 'unreadable', level: 'error', message: 'The records could not be read.' }], simulationOf(report), contractOf(report), false, triedOf(report))
   }
 }
 
@@ -123,7 +166,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
   })
 
   // Anything but version 2 is read as a comparison of two releases.
-  const contract = contractOf(report)
+  const [contract, tried] = [contractOf(report), triedOf(report)]
   if (!contract && own(report, 'version') !== 1) error('version', 'The report does not say it is version 1 or 2. It is read as version 1.')
   const simulation = simulationOf(report)
   if (simulation && own(report, 'simulation') !== true) warn('simulation', 'The report does not mark itself as simulated.')
@@ -133,6 +176,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
   if (service === null) error('missing-field', 'The report names no service.')
 
   // Evidence
+  const beside = contract ? null : contractBeside(report)
   const evidenceList = list(report, 'evidence', 'The evidence list', true)
   const evidenceById = new Map<string, EvidenceView>()
   for (const entry of objects(evidenceList, 'Evidence record')) {
@@ -141,12 +185,20 @@ function build(report: unknown, replay: unknown): ReplayModel {
     if (evidenceById.has(id)) { error('duplicate-evidence', `Two evidence records have the id "${short(id)}". The first is shown.`); continue }
     const view: EvidenceView = {
       id: short(id), missing: false, path: name(entry, 'path', shortPath), fullPath: text(entry, 'path'),
-      release: name(entry, 'release', shortPath),
+      release: name(entry, 'release', shortPath), contract: null,
       pointer: typeof own(entry, 'pointer') === 'string' ? shortPath(own(entry, 'pointer') as string) : null,
       excerpt: anyText(entry, 'excerpt'),
     }
+    // The steps of a trial, without the arrows between a call and what came of it.
+    if (tried && view.excerpt !== null && raw(entry, 'path') === 'chain/tried.json') view.excerpt = view.excerpt.replaceAll(' -> ', ', ')
     if (view.path === null) error('missing-field', `Evidence "${short(id)}" names no file.`)
     if (view.release === null) error('missing-field', `Evidence "${short(id)}" names no release.`)
+    const written = own(entry, 'path')
+    if (beside !== null && typeof written === 'string' && written.startsWith(CONTRACT_FOLDER)) {
+      const file = written.slice(CONTRACT_FOLDER.length)
+      const isRead = file === 'chain/read.json'
+      Object.assign(view, { contract: beside, path: isRead ? null : shortPath(file), fullPath: isRead ? null : visible(file) })
+    }
     evidenceById.set(id, view)
   }
 
@@ -178,7 +230,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
       }
       const label = typeof ref === 'string' ? ref : 'unreadable reference'
       error('dangling-evidence', `${which} refers to evidence "${short(label)}", which is not in the report.`)
-      return { id: short(label), missing: true, path: null, fullPath: null, release: null, pointer: null, excerpt: null }
+      return { id: short(label), missing: true, path: null, fullPath: null, release: null, contract: null, pointer: null, excerpt: null }
     })
 
     const view: FindingView = {
@@ -259,7 +311,7 @@ function build(report: unknown, replay: unknown): ReplayModel {
     seenEvents.add(signature)
 
     const event: EventView = {
-      key: `e${i}`, second, agent, label, findings: [], unknownFindings: [], assessments: [], unknownAssessments: [],
+      key: `e${i}`, second, agent, label, findings: [], unknownFindings: [], assessments: [], unknownAssessments: [], says: null,
     }
     for (const id of findingIds) {
       const matches = findingsById.get(id)
@@ -290,6 +342,9 @@ function build(report: unknown, replay: unknown): ReplayModel {
         shownAssessments.add(id)
         event.assessments.push(found)
       }
+    }
+    if (tried && event.findings.length + event.unknownFindings.length === 0) {
+      event.says = event.assessments.some(({ id }) => id === 'nexus.tried-copy') ? 'How the copy was made.' : event.assessments.some(isScenario) ? nothingFound(assessments) : null
     }
     events.push(event)
   })
@@ -328,7 +383,10 @@ function build(report: unknown, replay: unknown): ReplayModel {
     error('coverage', `The report says coverage is complete, but ${gaps.join(', and ')}. Coverage is shown as partial.`)
     coverage = 'partial'
   }
-  if (notAssessed.length > 0) {
+  const scenariosOpen = notAssessed.filter(isScenario), others = notAssessed.filter((one) => !isScenario(one))
+  if (tried && (notAssessed.length > 0 || coverage !== 'unknown')) {
+    coverageNote = assessments.some(isScenario) && unclear === 0 && (scenariosOpen.length > 0 || others.length > 0 || coverage === 'complete') ? howManyTried(assessments) : 'Not everything was tried on the copy.'
+  } else if (notAssessed.length > 0) {
     coverageNote = `${plural(notAssessed.length, 'check was', 'checks were')} not assessed. That is neither a pass nor a finding.`
   } else if (coverage === 'partial') {
     coverageNote = !Object.hasOwn(report, 'assessments')
@@ -385,26 +443,31 @@ function build(report: unknown, replay: unknown): ReplayModel {
   const openQuestions: ReplayModel['openQuestions'] = [
     ...findings.filter((f) => f.recommendation !== null)
       .map((f) => ({ agent: f.agent, text: f.recommendation!, findingKey: f.key })),
-    ...notAssessed.map((a) => ({
+    ...(tried ? others : notAssessed).map((a) => ({
       agent: a.agent, text: `Not assessed: ${a.check}. ${a.reason ?? 'No reason recorded.'}`, findingKey: null,
     })),
   ]
 
+  const highest = findings.filter(({ second }) => second !== null)
+    .reduce<FindingView | null>((best, one) => (best && IMPACTS.indexOf(best.impact ?? '') >= IMPACTS.indexOf(one.impact ?? '') ? best : one), null)
   const last = events.reduce((max, event) => Math.max(max, event.second ?? 0), 0)
   return {
     simulation,
     contract,
+    beside: beside !== null,
+    tried, noFindings: tried ? nothingFound(assessments) : NO_FINDINGS,
     readable: true,
     empty: findingList !== null && findings.length === 0 && events.length === 0,
-    missionId, service, coverage, coverageNote, releases, findings, owls, events, notAssessed, missingFromReplay,
+    missionId, service, coverage, coverageNote, releases, findings, owls, events, notAssessed: tried ? scenariosOpen : notAssessed, missingFromReplay,
     openQuestions, scenarios,
     scenariosCompared: !assessments.some((a) => a.id === 'mission.scenarios' && a.status !== 'assessed'),
     counts: {
       findings: findingList === null ? null : findings.length,
       evidence: evidenceList === null ? null : evidenceList.length,
-      notAssessed: assessmentList === null ? null : notAssessed.length,
+      notAssessed: assessmentList === null ? null : (tried ? scenariosOpen : notAssessed).length,
       events: replayEvents === null ? null : events.length,
     },
+    restAt: highest?.second ?? null,
     // Whole seconds, so that the slider, which moves in steps of one, can reach the end.
     duration: events.some((event) => event.second !== null) ? Math.ceil(last + TAIL) : 0,
     problems,

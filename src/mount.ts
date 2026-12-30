@@ -1,4 +1,4 @@
-import { count, debrief, evidenceLine, NOT_STATED, problemsNotListed, releaseLabel, simulationLabel } from './debrief.ts'
+import { count, debrief, evidenceLine, nothingOpen, NOT_STATED, problemsNotListed, releaseLabel, simulationLabel, TRIAL_LINE } from './debrief.ts'
 import { makeDom, type Child } from './dom.ts'
 import { buildModel, unreadableModel } from './model.ts'
 import { opened, play, revealed, seek, sliderStep, sliderValue, step, tick, type Playback } from './playback.ts'
@@ -39,7 +39,9 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
 
   let current: MountOptions = { ...options }
   let model = buildModel(current.report, current.replay)
-  let state: Playback = opened(model.duration)
+  /** A trial rests on its highest finding. Everything else opens with the whole mission. */
+  const first = (): Playback => (model.tried && model.restAt !== null ? seek(model.restAt, model.duration) : opened(model.duration))
+  let state: Playback = first()
   let timer: number | undefined
   let listeners = new AbortController()
   let destroyed = false
@@ -99,13 +101,15 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
     )
   }
 
+  const open = model.tried ? 'Not tried' : 'Not assessed'
   function header(): Child[] {
     return [
       h('style', {}, replayStyles),
       h('h2', { id: `${prefix}-title` }, 'Mission replay'),
-      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation, model.contract)),
+      h('p', { class: 'argr-sim' }, simulationLabel(model.simulation, model.contract, model.beside, model.tried)),
+      model.tried && h('p', { class: 'argr-meta' }, TRIAL_LINE),
       model.readable && h('p', { class: 'argr-muted' },
-        `Mission ${model.missionId ?? 'not recorded'} · ${model.service ?? 'service not recorded'} · coverage ${model.coverage}`),
+        `Mission ${model.missionId ?? 'not recorded'} · ${model.service ?? 'service not recorded'}${model.tried ? '' : ` · coverage ${model.coverage}`}`),
     ]
   }
 
@@ -114,7 +118,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
       h('li', { 'data-count': name }, h('strong', {}, count(value)), label)
     return h('ul', { class: 'argr-counts', 'aria-label': 'Counts' },
       item('Findings', model.counts.findings, 'findings'),
-      item('Not assessed', model.counts.notAssessed, 'not-assessed'),
+      item(open, model.counts.notAssessed, 'not-assessed'),
       item('Evidence records', model.counts.evidence, 'evidence'),
       item('OWLs', model.owls.filter((owl) => owl.number !== null).length, 'owls'),
       item('Replay events', model.counts.events, 'events'),
@@ -129,7 +133,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
     const currentEvent = () => events.findLast((event) => event.second !== null && event.second <= state.time)
     const describe = (event: EventView) => {
       const n = event.findings.length + event.unknownFindings.length
-      return `${owlLabel(owlOf(event.agent))}, ${clock(event.second)}, ${event.label ?? 'no label recorded'}, ${plural(n, 'finding')}`
+      return `${owlLabel(owlOf(event.agent))}, ${clock(event.second)}, ${event.label ?? 'no label recorded'}, ${n === 0 && event.says !== null ? event.says.replace(/\.$/, '') : plural(n, 'finding')}`
     }
 
     const button = (name: string, label: string, run: () => void) => {
@@ -184,10 +188,11 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
       const li = h('li', { 'data-event': event.key },
         h('p', {}, h('span', { class: 'argr-time' }, `${clock(event.second)} `), owlName(owl), upcoming),
         h('p', {}, event.label ?? 'No label recorded'),
+        event.says !== null && h('p', { class: 'argr-meta' }, event.says),
         event.findings.map((finding) => findingButton(finding, 'timeline')),
         event.unknownFindings.map((id) => h('p', { class: 'argr-flag' }, `Unknown finding ${id}: not in the report`)),
         event.assessments.map((a) => h('p', { class: a.status === 'assessed' ? 'argr-meta' : 'argr-meta argr-flag' },
-          `${a.status === 'assessed' ? 'Assessed' : a.status === 'not_assessed' ? 'Not assessed' : 'Status unknown'}: ${a.check}`)),
+          `${a.status === 'assessed' ? model.tried ? 'Tried' : 'Assessed' : a.status === 'not_assessed' ? open : 'Status unknown'}: ${a.check}`)),
         event.unknownAssessments.map((id) => h('p', { class: 'argr-flag' }, `Unknown check ${id}: not in the report`)),
       )
       return { li, event, upcoming }
@@ -254,7 +259,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
       h('h3', { id: `${prefix}-findings` }, `Findings by OWL (${count(model.counts.findings)})`),
       model.findings.length === 0 && h('p', {}, model.counts.findings === null
         ? 'The findings could not be read.'
-        : 'No findings were recorded. That only covers the checks listed in this report.'),
+        : model.noFindings),
       model.owls.map((owl) => h('div', { class: 'argr-owlblock', 'data-group': short(owl.agent ?? '') },
         h('h4', {}, owlName(owl), ` ${plural(owl.findings.length, 'finding')}`),
         owl.scope !== null && h('p', { class: 'argr-muted' },
@@ -275,15 +280,15 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
   function summaryBlocks(): Child[] {
     const name = (agent: string | null) => (model.owls.some((o) => o.agent === agent) ? owlLabel(owlOf(agent)) : 'No agent recorded')
     return [
-      listBlock('not-assessed', `Not assessed (${count(model.counts.notAssessed)})`,
+      listBlock('not-assessed', `${open} (${count(model.counts.notAssessed)})`,
         model.notAssessed.map((a) => `${name(a.agent)}: ${a.check}. ${a.reason ?? 'No reason recorded.'}`),
-        model.counts.notAssessed === null ? 'The report does not list its checks.' : 'No listed check is marked as not assessed.'),
+        nothingOpen(model)),
       listBlock('questions', `Open questions (${model.openQuestions.length})`,
         model.openQuestions.map((q) => `${name(q.agent)}: ${q.text}`),
         'The records hold no recommended action or unmade check.',
-        'The records have no separate question field. These are their recommended actions and unmade checks.'),
+        model.tried ? undefined : 'The records have no separate question field. These are their recommended actions and unmade checks.'),
       h('section', { 'aria-labelledby': `${prefix}-coverage`, 'data-section': 'coverage' },
-        h('h3', { id: `${prefix}-coverage` }, `Coverage: ${model.coverage}`),
+        h('h3', { id: `${prefix}-coverage` }, model.tried ? 'What was tried' : `Coverage: ${model.coverage}`),
         h('p', {}, model.coverageNote),
         model.releases.map((r) => h('p', { class: 'argr-meta' },
           `${releaseLabel(r.side)} ${r.release ?? 'not recorded'} · SHA-256 ${r.digest ?? 'not recorded'}`)),
@@ -363,8 +368,8 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
           item.missing
             ? h('p', { class: 'argr-flag' }, evidenceLine(item))
             : h('dl', { class: 'argr-mono' },
-              ...row('File', item.fullPath ?? NOT_STATED),
-              ...row(model.contract ? `Read from` : 'Release', item.release ?? NOT_STATED),
+              ...(item.contract !== null && item.path === null ? [] : row('File', item.fullPath ?? NOT_STATED)),
+              ...row(model.contract || item.contract !== null ? `Read from` : 'Release', item.contract ?? item.release ?? NOT_STATED),
               item.pointer !== null ? h('dt', {}, 'Location') : null,
               item.pointer !== null ? h('dd', {}, item.pointer === '' ? 'Whole value' : item.pointer) : null,
               item.excerpt !== null ? h('dt', {}, 'Excerpt') : null,
@@ -425,7 +430,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
       model = unreadableModel([{
         code: 'render-failed', level: 'error',
         message: 'These records could not be displayed, possibly because they are too large. Nothing from them is shown.',
-      }], model.simulation, model.contract)
+      }], model.simulation, model.contract, model.beside, model.tried)
       state = opened(0)
       show()
     }
@@ -454,7 +459,7 @@ export function mountReplay(element: Element, options: MountOptions): ReplayHand
           closeDialog()
           model = rebuilt
           stop()
-          state = opened(model.duration)
+          state = first()
           render()
         }
       }
